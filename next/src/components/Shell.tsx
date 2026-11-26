@@ -1,17 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { initCart } from "@/lib/cartStore";
+import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
+import { CategorySection } from "./catalog/CategorySection";
+import { SearchBar } from "./catalog/SearchBar";
+import { CollapseToggle } from "./chrome/CollapseToggle";
+import { Footer } from "./chrome/Footer";
 import { Header } from "./chrome/Header";
 import { Intro } from "./chrome/Intro";
 import { ViewToggle, type View } from "./chrome/ViewToggle";
-import { CollapseToggle } from "./chrome/CollapseToggle";
-import { Footer } from "./chrome/Footer";
 
 /** Raíz de la página (equivalente a js/app.js). Se va completando paso a paso. */
-export function Shell({ config }: { config: Config; products: Products }) {
+export function Shell({ config, products }: { config: Config; products: Products }) {
+  // El carrito necesita la config (mínimo de venta, barrios) antes de que se agregue nada.
+  initCart(config);
+
   const [view, setView] = useState<View>("grid");
   const [allCollapsed, setAllCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState("");
+  const [rawQuery, setRawQuery] = useState("");
+  // Las animaciones de entrada solo aplican a lo que aparece por la búsqueda, no a la carga inicial.
+  const [searched, setSearched] = useState(false);
+
+  const catKeys = Object.keys(products);
+
+  const toggleAll = useCallback(() => {
+    const next = !allCollapsed;
+    setAllCollapsed(next);
+    setCollapsed(Object.fromEntries(catKeys.map((k) => [k, next])));
+  }, [allCollapsed, catKeys]);
+
+  const visible = catKeys
+    .map((catKey) => ({ catKey, category: filterCategory(products[catKey], query) }))
+    .filter(({ category }) => category.items.length > 0);
+
+  function onSearch(q: string, raw: string) {
+    setQuery(q);
+    setRawQuery(raw);
+    setSearched(true);
+  }
 
   return (
     <>
@@ -20,10 +50,34 @@ export function Shell({ config }: { config: Config; products: Products }) {
         <Intro />
       </main>
       <div className="catalog-toolbar">
-        <CollapseToggle collapsed={allCollapsed} onToggle={() => setAllCollapsed((c) => !c)} />
+        <CollapseToggle collapsed={allCollapsed} onToggle={toggleAll} />
         <ViewToggle view={view} onChange={setView} />
       </div>
-      <section id="catalog" data-view={view} data-collapsed={allCollapsed} />
+      <SearchBar value={rawQuery} onChange={onSearch} />
+      <section id="catalog">
+        {query && visible.length === 0 ? (
+          <div className="search-empty">
+            <p>
+              No encontramos productos para &quot;<strong>{rawQuery}</strong>&quot;
+            </p>
+            <button type="button" className="search-empty-clear" onClick={() => onSearch("", "")}>
+              Ver todo el catálogo
+            </button>
+          </div>
+        ) : (
+          visible.map(({ catKey, category }) => (
+            <CategorySection
+              key={catKey}
+              catKey={catKey}
+              category={category}
+              view={view}
+              collapsed={!!collapsed[catKey]}
+              onToggleCollapsed={() => setCollapsed((c) => ({ ...c, [catKey]: !c[catKey] }))}
+              entering={searched}
+            />
+          ))
+        )}
+      </section>
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
     </>
   );

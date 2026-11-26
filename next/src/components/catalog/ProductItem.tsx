@@ -1,0 +1,257 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useCart } from "@/lib/cartStore";
+import { DEFAULT_OPTION, hasChoice } from "@/lib/preparation";
+import { getSaleModes } from "@/lib/pricing";
+import { activeCombos, addOrIncrement, decrementRespectingMin, increment, qtyText, type Combo } from "@/lib/purchase";
+import type { Product, SaleMode } from "@/lib/types";
+import { DetailModal, ModeModal, PrepModal, QuantityModal } from "./PurchaseModals";
+
+export type ItemVariant = "grid" | "list";
+
+/** Modo selección (usado por Calcular Asado para embutidos/achuras): reemplaza el flujo de compra por "Seleccionar". */
+export interface SelectionController {
+  isSelected: (item: Product) => boolean;
+  toggle: (item: Product) => void;
+}
+
+type Flow =
+  | null
+  | { kind: "mode" }
+  | { kind: "prep"; mode: SaleMode; after: "add" | "detail" }
+  | { kind: "qty"; mode: SaleMode; preparacion: string };
+
+interface Props {
+  variant: ItemVariant;
+  catKey: string;
+  item: Product;
+  selection?: SelectionController;
+  /** Aplica la animación de entrada (cuando aparece por el buscador). */
+  entering?: boolean;
+}
+
+/**
+ * Producto del catálogo, en grilla (card) o lista (fila). Reemplaza a Cards.createProductCard y
+ * ProductList.createProductRow del estático, que eran casi copias. La única diferencia entre
+ * variantes es el prefijo de clases (rc-/rl-) y el wrapper.
+ */
+export function ProductItem({ variant, catKey, item, selection, entering }: Props) {
+  useCart();
+  const grid = variant === "grid";
+  const p = grid ? "rc" : "rl";
+  const root = grid ? "rc-card" : "rl-row";
+
+  const modes = getSaleModes(item);
+  const hasMultipleCombos = modes.length > 1 || hasChoice(item);
+
+  const [flow, setFlow] = useState<Flow>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [pulsing, setPulsing] = useState(false);
+  // La combinación "principal" es pegajosa: la que el usuario eligió en la card.
+  const [primaryKey, setPrimaryKey] = useState<Pick<Combo, "modeKey" | "preparacion"> | null>(null);
+  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (pulseTimer.current && clearTimeout(pulseTimer.current)), []);
+
+  function pulse() {
+    setPulsing(true);
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
+    pulseTimer.current = setTimeout(() => setPulsing(false), 220);
+  }
+
+  const combos = activeCombos(catKey, item, modes);
+  // Si hay una combinación principal elegida y sigue con cantidad, se mantiene; si no, la primera activa.
+  const primary =
+    (primaryKey && combos.find((c) => c.modeKey === primaryKey.modeKey && c.preparacion === primaryKey.preparacion)) ||
+    combos[0] ||
+    null;
+
+  const className = [
+    root,
+    pulsing && `${root}--pulse`,
+    hasMultipleCombos && primary && `${root}--tappable`,
+    entering && `${root}--entering`,
+    selection && grid && selection.isSelected(item) && "rc-card--selected",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const metaParts = [item.cut, item.min ? `Mín: ${item.min}` : null].filter(Boolean);
+  const mainMode = modes.find((m) => m.key === "kilo") || modes[0];
+  const altMode = mainMode && modes.length > 1 ? modes.find((m) => m.key !== mainMode.key) : undefined;
+
+  const info = (
+    <>
+      <p className={`${p}-name`}>{item.name}</p>
+      {metaParts.length > 0 && <p className={`${p}-meta`}>{metaParts.join(" · ")}</p>}
+      {modes.length === 0 ? (
+        <p className={`${p}-unavailable`}>Consultar precio</p>
+      ) : (
+        <>
+          <p className={`${p}-price`}>{mainMode.detail}</p>
+          {altMode && (
+            <p className={`${p}-price-alt`}>
+              {altMode.aliasName ? `${altMode.label} (${altMode.aliasName})` : altMode.label}: {altMode.detail}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+
+  if (modes.length === 0) {
+    return (
+      <div className={className} data-item-name={item.name}>
+        {grid ? info : <div className="rl-info">{info}</div>}
+      </div>
+    );
+  }
+
+  function addCombo(mode: SaleMode, preparacion: string) {
+    setPrimaryKey({ modeKey: mode.key, preparacion });
+    addOrIncrement(catKey, item, mode, preparacion);
+    pulse();
+    setFlow({ kind: "qty", mode, preparacion });
+  }
+
+  /** Si el producto tiene opciones de preparación pregunta cuál; si no, sigue directo con la default. */
+  function withPrepStep(mode: SaleMode, after: "add" | "detail") {
+    if (hasChoice(item)) setFlow({ kind: "prep", mode, after });
+    else if (after === "add") addCombo(mode, DEFAULT_OPTION);
+  }
+
+  function onAddClick() {
+    if (modes.length > 1) setFlow({ kind: "mode" });
+    else withPrepStep(modes[0], "add");
+  }
+
+  let action: React.ReactNode;
+  if (selection) {
+    const selected = selection.isSelected(item);
+    action = (
+      <button
+        type="button"
+        className={`${p}-select-btn` + (selected ? ` ${p}-select-btn--selected` : "")}
+        onClick={() => selection.toggle(item)}
+      >
+        {selected ? "✓ Seleccionado" : "Seleccionar"}
+      </button>
+    );
+  } else if (!primary) {
+    action = (
+      <button type="button" className={`${p}-add-btn`} onClick={onAddClick}>
+        + Agregar
+      </button>
+    );
+  } else {
+    const mode = modes.find((m) => m.key === primary.modeKey)!;
+    action = (
+      <div className={`${p}-stepper`}>
+        <button
+          type="button"
+          className={`${p}-step-btn ${p}-minus`}
+          aria-label="Restar"
+          onClick={() => decrementRespectingMin(catKey, item, mode, primary.preparacion)}
+        >
+          −
+        </button>
+        <span className={`${p}-qty`}>{qtyText(mode, primary.qty)}</span>
+        <button
+          type="button"
+          className={`${p}-step-btn ${p}-plus`}
+          aria-label="Sumar"
+          onClick={() => {
+            increment(catKey, item, mode, primary.preparacion);
+            pulse();
+          }}
+        >
+          +
+        </button>
+      </div>
+    );
+  }
+
+  function onRootClick(e: React.MouseEvent) {
+    if (selection || !hasMultipleCombos || !primary) return;
+    if ((e.target as HTMLElement).closest(`.${p}-stepper, .${p}-add-btn`)) return;
+    setDetailOpen(true);
+  }
+
+  // Los modales van en un portal al <body>: no dependen del overflow/transform del catálogo.
+  const renderOverlays = () =>
+    createPortal(
+    <>
+      {flow?.kind === "mode" && (
+        <ModeModal
+          p={p}
+          item={item}
+          modes={modes}
+          onCancel={() => setFlow(null)}
+          onChoose={(mode) => {
+            setFlow(null);
+            withPrepStep(mode, "add");
+          }}
+        />
+      )}
+      {flow?.kind === "prep" && (
+        <PrepModal
+          p={p}
+          item={item}
+          onCancel={() => setFlow(null)}
+          onChoose={(prep) => {
+            const { mode, after } = flow;
+            if (after === "add") addCombo(mode, prep);
+            else {
+              addOrIncrement(catKey, item, mode, prep);
+              setFlow(null);
+            }
+          }}
+        />
+      )}
+      {flow?.kind === "qty" && (
+        <QuantityModal
+          p={p}
+          catKey={catKey}
+          item={item}
+          modes={modes}
+          mode={flow.mode}
+          preparacion={flow.preparacion}
+          onClose={() => setFlow(null)}
+        />
+      )}
+      {detailOpen && (
+        <DetailModal
+          p={p}
+          catKey={catKey}
+          item={item}
+          modes={modes}
+          hidden={flow?.kind === "prep"}
+          onAskPrep={(mode) => withPrepStep(mode, "detail")}
+          onClose={() => setDetailOpen(false)}
+        />
+      )}
+    </>,
+    document.body
+  );
+
+  return (
+    <>
+      <div className={className} data-item-name={item.name} onClick={onRootClick}>
+        {grid ? (
+          <>
+            {info}
+            <div className="rc-action">{action}</div>
+          </>
+        ) : (
+          <>
+            <div className="rl-info">{info}</div>
+            <div className="rl-action">{action}</div>
+          </>
+        )}
+      </div>
+      {(flow || detailOpen) && renderOverlays()}
+    </>
+  );
+}
+
