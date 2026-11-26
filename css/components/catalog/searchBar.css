@@ -61,9 +61,9 @@
 
 .search-bar-clear {
   position: absolute;
-  right: 6px;
-  width: 26px;
-  height: 26px;
+  right: 4px;
+  width: 36px;
+  height: 36px;
   border: none;
   background: transparent;
   color: var(--text-muted);

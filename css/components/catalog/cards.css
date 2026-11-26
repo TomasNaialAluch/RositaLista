@@ -121,7 +121,7 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.78rem;
-  padding: 9px 0;
+  padding: 15px 0;
   border-radius: 999px;
   cursor: pointer;
   animation: rc-pop 0.18s ease;
@@ -146,8 +146,8 @@
 }
 
 .rc-step-btn {
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: none;
   background: #fff;
@@ -296,7 +296,7 @@
 }
 
 .rc-add-btn--mini {
-  padding: 7px 0;
+  padding: 12px 0;
   font-size: 0.72rem;
 }
 
@@ -305,8 +305,8 @@
 }
 
 .rc-stepper--mini .rc-step-btn {
-  width: 22px;
-  height: 22px;
+  width: 32px;
+  height: 32px;
   font-size: 0.85rem;
 }
 
