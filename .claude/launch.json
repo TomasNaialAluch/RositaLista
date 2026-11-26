@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8123"],
       "port": 8123
+    },
+    {
+      "name": "next",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "next", "run", "dev"],
+      "port": 3100
     }
   ]
 }
