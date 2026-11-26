@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { initCart } from "@/lib/cartStore";
 import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
+import { Cart } from "./cart/Cart";
 import { CategorySection } from "./catalog/CategorySection";
 import { SearchBar } from "./catalog/SearchBar";
 import { CollapseToggle } from "./chrome/CollapseToggle";
@@ -78,6 +79,7 @@ export function Shell({ config, products }: { config: Config; products: Products
           ))
         )}
       </section>
+      <Cart />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
     </>
   );
