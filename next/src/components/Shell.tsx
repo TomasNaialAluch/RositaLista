@@ -7,6 +7,7 @@ import type { Config, Products } from "@/lib/types";
 import { Cart } from "./cart/Cart";
 import { CategorySection } from "./catalog/CategorySection";
 import { SearchBar } from "./catalog/SearchBar";
+import { Orbe } from "./nav/Orbe";
 import { CollapseToggle } from "./chrome/CollapseToggle";
 import { Footer } from "./chrome/Footer";
 import { Header } from "./chrome/Header";
@@ -33,6 +34,15 @@ export function Shell({ config, products }: { config: Config; products: Products
     setAllCollapsed(next);
     setCollapsed(Object.fromEntries(catKeys.map((k) => [k, next])));
   }, [allCollapsed, catKeys]);
+
+  /** Despliega la categoría (si estaba minimizada) y hace scroll hasta ella. */
+  const goToCategory = useCallback((catKey: string) => {
+    setCollapsed((c) => ({ ...c, [catKey]: false }));
+    requestAnimationFrame(() => {
+      const target = document.getElementById(`cat-${catKey}`);
+      if (target) window.scrollTo({ top: target.offsetTop - 16, behavior: "smooth" });
+    });
+  }, []);
 
   const visible = catKeys
     .map((catKey) => ({ catKey, category: filterCategory(products[catKey], query) }))
@@ -80,6 +90,7 @@ export function Shell({ config, products }: { config: Config; products: Products
         )}
       </section>
       <Cart />
+      <Orbe categories={products} onSelectCategory={goToCategory} />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
     </>
   );

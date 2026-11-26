@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useOrbeElevated } from "@/lib/orbeStore";
 import type { Config } from "@/lib/types";
 
-/** Modal "¿Quiénes somos?". Todavía sin Orbe: se conecta en el paso de nav/orbe/modales. */
+// Texto del Orbe mientras el modal está abierto (docs/rediseno-orbe-guia.md).
+const ORBE_TEXT_ABOUT = "Te contamos quiénes somos y de dónde viene cada corte.";
+
+/** Modal "¿Quiénes somos?". El contenido es largo para una viñeta, así que el Orbe solo se eleva con un teaser. */
 function AboutModal({ about, onClose }: { about: Config["quienesSomos"]; onClose: () => void }) {
+  useOrbeElevated(ORBE_TEXT_ABOUT);
   return (
     <div
       className="footer-about-overlay"
