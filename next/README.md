@@ -31,6 +31,16 @@ escrito con reglas fijas (`lib/orderParser.ts`), sin servidor ni IA: lo ambiguo 
 el pedido se carga en el carrito. Las formas cortas de nombrar cortes ("colita", "pechuga") están en
 `SHORT_NAMES`; si se agrega un producto o un apodo, se suma ahí.
 
+## Asistente con IA (todavía sin conectar)
+
+- `src/ai/asistente.json` — instrucciones, límites, esquema de respuesta, topes y ejemplos. Es lo que se edita
+  para cambiar el comportamiento.
+- `src/lib/aiAssistant.ts` — suma el catálogo (`buildSystemPrompt`, `buildResponseSchema`) y controla la
+  respuesta antes de tocar el pedido (`readAssistantResponse`).
+
+El esquema sigue el formato de salidas estructuradas de la API de Claude (`output_config.format`). Falta el
+servidor que llame al modelo: la clave no puede ir en el sitio estático. Hoy el chat usa `orderParser.ts`.
+
 ## Diferencias a propósito
 
 - El pedido se guarda en el navegador (se descarta si cambian los precios).

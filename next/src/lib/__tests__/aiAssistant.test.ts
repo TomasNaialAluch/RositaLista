@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import spec from "@/ai/asistente.json";
+import productsData from "@/data/products.json";
+import {
+  buildResponseSchema,
+  buildSystemPrompt,
+  buildUserMessage,
+  catalogIndex,
+  readAssistantResponse,
+} from "../aiAssistant";
+import type { DraftLine } from "../orderParser";
+import type { Products } from "../types";
+
+const products = productsData.categories as unknown as Products;
+const index = catalogIndex(products);
+const line = (id: string, mode: "kilo" | "unidad", qty: number, preparacion = "Sin manipular"): DraftLine => ({
+  catKey: index.get(id)!.catKey,
+  item: index.get(id)!.item,
+  mode,
+  qty,
+  preparacion,
+});
+const answer = (over: Record<string, unknown>) => ({
+  intencion: "pedido",
+  respuesta: "Anotado.",
+  items: [],
+  dudas: [],
+  noDisponibles: [],
+  mostrarPrecios: [],
+  ...over,
+});
+const add = (producto: string, modo: string, cantidad: number, preparacion = "Sin manipular", accion = "agregar") => ({
+  accion,
+  producto,
+  modo,
+  cantidad,
+  preparacion,
+});
+const short = (d: DraftLine[]) => d.map((l) => `${l.item.name}|${l.mode}|${l.qty}`);
+
+describe("asistente.json", () => {
+  it("los ids no se repiten", () => {
+    expect(index.size).toBe(Object.values(products).reduce((n, c) => n + c.items.length, 0));
+  });
+  it("el esquema se completa con el catálogo y no queda ningún enum vacío", () => {
+    const schema = buildResponseSchema(products);
+    expect(schema.$defs.producto.enum).toContain("vacio");
+    expect(schema.$defs.preparacion.enum).toContain("Para milanesa");
+    expect(JSON.stringify(schema)).not.toContain('"enum":[]');
+  });
+  it("todos los objetos del esquema cierran propiedades y las exigen todas", () => {
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const o = node as Record<string, unknown>;
+      if (o.type === "object") {
+        expect(o.additionalProperties).toBe(false);
+        expect(o.required).toEqual(Object.keys(o.properties as object));
+      }
+      Object.values(o).forEach(walk);
+    };
+    walk(spec.esquemaRespuesta);
+  });
+  it("los ejemplos solo usan productos, modos y preparaciones reales", () => {
+    for (const example of spec.ejemplos) {
+      const r = example.respuesta;
+      const all = [...r.items, ...r.dudas.flatMap((d) => d.opciones)];
+      for (const i of all) {
+        const entry = index.get(i.producto);
+        expect(entry, i.producto).toBeDefined();
+        expect(Object.keys(entry!.item.venta)).toContain(i.modo);
+        expect(["Sin manipular", ...(entry!.item.opcionesPreparacion || [])]).toContain(i.preparacion);
+      }
+      for (const id of r.mostrarPrecios as string[]) expect(index.has(id)).toBe(true);
+      // Un ejemplo que la propia página rechazaría le enseñaría mal a la IA.
+      const turn = readAssistantResponse(r, [], products)!;
+      expect(turn.reply).toBe(r.respuesta);
+      expect(turn.questions).toHaveLength(r.dudas.length);
+    }
+  });
+  it("las instrucciones incluyen el catálogo y ningún precio", () => {
+    const prompt = buildSystemPrompt(products);
+    expect(prompt).toContain("vacio | Vacío");
+    expect(prompt).not.toMatch(/\$\s?\d/);
+  });
+  it("el mensaje lleva el pedido actual y se recorta", () => {
+    const sent = JSON.parse(buildUserMessage([line("vacio", "kilo", 3)], "a".repeat(5000)));
+    expect(sent.pedidoActual[0]).toMatchObject({ producto: "vacio", cantidad: 3 });
+    expect(sent.mensaje).toHaveLength(1000);
+  });
+});
+
+describe("control de la respuesta de la IA", () => {
+  it("agrega, reemplaza y quita", () => {
+    const draft = [line("vacio", "kilo", 3), line("peceto", "unidad", 2, "Para milanesa")];
+    const turn = readAssistantResponse(
+      answer({
+        items: [
+          add("vacio", "kilo", 4, "Sin manipular", "reemplazar"),
+          add("peceto", "unidad", 0, "Sin manipular", "quitar"),
+          add("provoleta", "unidad", 2),
+        ],
+      }),
+      draft,
+      products
+    )!;
+    expect(short(turn.draft)).toEqual(["Vacío|kilo|4", "Provoleta|unidad|2"]);
+    expect(draft[0].qty).toBe(3); // no modifica el original
+  });
+  it("aplica mínimo y cantidades enteras", () => {
+    const turn = readAssistantResponse(answer({ items: [add("pechito-de-cerdo", "kilo", 1.5)] }), [], products)!;
+    expect(turn.draft[0].qty).toBe(3);
+    expect(turn.notes).toHaveLength(1);
+  });
+  it("descarta lo inventado o imposible y no repite la respuesta de la IA", () => {
+    const turn = readAssistantResponse(
+      answer({
+        respuesta: "Anoté tu salmón.",
+        items: [
+          add("salmon", "kilo", 2),
+          add("peceto", "kilo", 2),
+          add("vacio", "kilo", 5000),
+          add("vacio", "kilo", -1),
+          add("vacio", "kilo", 3, "Ahumado"),
+        ],
+      }),
+      [],
+      products
+    )!;
+    expect(turn.draft).toEqual([]);
+    expect(turn.reply).toBe(spec.limitesDeLaPagina.respuestaSegura);
+  });
+  it("reemplaza respuestas con precios o enlaces", () => {
+    for (const respuesta of ["Sale $ 100", "Te hago 50% off", "Entrá a www.otro.com", ""]) {
+      expect(readAssistantResponse(answer({ respuesta }), [], products)!.reply).toBe(
+        spec.limitesDeLaPagina.respuestaSegura
+      );
+    }
+  });
+  it("fuera de tema no toca el pedido", () => {
+    const draft = [line("vacio", "kilo", 3)];
+    const turn = readAssistantResponse(
+      answer({ intencion: "fuera_de_tema", items: [add("vacio", "kilo", 0, "Sin manipular", "quitar")] }),
+      draft,
+      products
+    )!;
+    expect(short(turn.draft)).toEqual(["Vacío|kilo|3"]);
+  });
+  it("rechaza lo que no tiene la forma esperada", () => {
+    for (const bad of [null, "texto", {}, { intencion: "otra", items: [] }]) {
+      expect(readAssistantResponse(bad, [], products)).toBeNull();
+    }
+  });
+});

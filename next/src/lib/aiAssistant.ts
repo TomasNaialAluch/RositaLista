@@ -1,0 +1,199 @@
+// Une las reglas de ai/asistente.json con el catálogo, y controla lo que devuelve la IA antes de que
+// toque el pedido. No llama a ningún servicio: eso va en el servidor, que es el único que tiene la clave.
+import spec from "@/ai/asistente.json";
+import type { DraftLine, Question } from "./orderParser";
+import { amountText } from "./orderParser";
+import { getMode, getSaleModes } from "./pricing";
+import { DEFAULT_OPTION, getOptions } from "./preparation";
+import { normalize } from "./search";
+import type { ModeKey, Product, Products } from "./types";
+
+export const productId = (name: string) =>
+  normalize(name)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+interface CatalogEntry {
+  catKey: string;
+  category: string;
+  item: Product;
+}
+
+export function catalogIndex(products: Products): Map<string, CatalogEntry> {
+  return new Map(
+    Object.entries(products).flatMap(([catKey, cat]) =>
+      cat.items.map((item) => [productId(item.name), { catKey, category: cat.label, item }] as const)
+    )
+  );
+}
+
+/** Catálogo en texto, sin precios a propósito: la IA no los necesita y así no puede repetirlos mal. */
+export function catalogText(products: Products): string {
+  return [...catalogIndex(products)]
+    .map(([id, { category, item }]) => {
+      const modes = getSaleModes(item)
+        .map((m) =>
+          m.key === "kilo" ? `kilo (mínimo ${m.minQty} kg)` : `unidad (pieza de ~${m.pesoAproxKg} kg${m.aliasName ? `, "${m.aliasName}"` : ""})`
+        )
+        .join(" o ");
+      return `${id} | ${item.name} | ${category} | ${modes} | preparaciones: ${getOptions(item).join(", ")}`;
+    })
+    .join("\n");
+}
+
+/** Instrucciones completas para la IA. Es texto estable (no lleva fecha ni datos del cliente). */
+export function buildSystemPrompt(products: Products): string {
+  const { rol, limites, interpretacion, estilo } = spec.instrucciones;
+  const list = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
+  const examples = spec.ejemplos
+    .map((e) => `Cliente: ${e.mensaje}\nRespuesta: ${JSON.stringify(e.respuesta)}`)
+    .join("\n\n");
+  return [
+    rol.join(" "),
+    `## Límites\n${list(limites)}`,
+    `## Cómo interpretar los mensajes\n${list(interpretacion)}`,
+    `## Estilo\n${list(estilo)}`,
+    `## Entrada\n${spec.formatoEntrada.descripcion}`,
+    `## Catálogo (id | nombre | categoría | formas de venta | preparaciones)\n${catalogText(products)}`,
+    `## Ejemplos\n${examples}`,
+  ].join("\n\n");
+}
+
+/** Esquema de respuesta con los ids y preparaciones reales: la IA no puede nombrar algo que no existe. */
+export function buildResponseSchema(products: Products) {
+  // En el JSON las dos listas van vacías (TypeScript las infiere como never[]).
+  type Filled = Omit<typeof spec.esquemaRespuesta, "$defs"> & {
+    $defs: Record<"producto" | "preparacion", { type: string; enum: string[] }> & { item: object };
+  };
+  const schema = structuredClone(spec.esquemaRespuesta) as unknown as Filled;
+  const index = catalogIndex(products);
+  schema.$defs.producto.enum = [...index.keys()];
+  schema.$defs.preparacion.enum = [...new Set([...index.values()].flatMap((e) => getOptions(e.item)))];
+  return schema;
+}
+
+export function buildUserMessage(draft: DraftLine[], message: string): string {
+  return JSON.stringify({
+    pedidoActual: draft.map((l) => ({
+      producto: productId(l.item.name),
+      modo: l.mode,
+      cantidad: l.qty,
+      preparacion: l.preparacion,
+    })),
+    mensaje: message.slice(0, spec.limitesDeLaPagina.largoMaximoMensajeCliente),
+  });
+}
+
+export type Intent = "pedido" | "consulta" | "confirmar" | "saludo" | "fuera_de_tema";
+
+export interface AssistantTurn {
+  intent: Intent;
+  reply: string;
+  /** El pedido que queda después de aplicar los cambios. */
+  draft: DraftLine[];
+  questions: Question[];
+  notes: string[];
+  unavailable: string[];
+  showPrices: Product[];
+}
+
+const INTENTS: Intent[] = ["pedido", "consulta", "confirmar", "saludo", "fuera_de_tema"];
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const asText = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const sameLine = (a: DraftLine, b: DraftLine) =>
+  a.item === b.item && a.mode === b.mode && a.preparacion === b.preparacion;
+
+/** Valida un item contra el catálogo y le aplica las reglas de venta. null = no sirve. */
+function toLine(raw: unknown, index: Map<string, CatalogEntry>, notes: string[]): DraftLine | null {
+  if (!isRecord(raw)) return null;
+  const entry = index.get(asText(raw.producto));
+  if (!entry) return null;
+  const mode = getMode(entry.item, raw.modo as ModeKey);
+  const qty = raw.cantidad;
+  if (!mode || typeof qty !== "number" || !Number.isFinite(qty) || qty <= 0) return null;
+  if (qty > spec.limitesDeLaPagina.cantidadMaximaPorProducto) return null;
+
+  const requested = asText(raw.preparacion) || DEFAULT_OPTION;
+  if (!getOptions(entry.item).includes(requested)) return null;
+
+  const line: DraftLine = {
+    catKey: entry.catKey,
+    item: entry.item,
+    mode: mode.key,
+    qty: Math.max(mode.minQty, Math.ceil(qty - 1e-9)),
+    preparacion: requested,
+  };
+  if (line.qty !== qty) notes.push(`${entry.item.name}: anoté ${amountText(line)} (cantidades enteras y mínimo de compra).`);
+  return line;
+}
+
+/**
+ * Convierte la respuesta de la IA en cambios seguros sobre el borrador. Nada de lo que llega se da por
+ * bueno: lo que no cumple el catálogo se descarta. Devuelve null si la respuesta no tiene la forma
+ * esperada (ahí la página puede usar el intérprete sin IA).
+ */
+export function readAssistantResponse(raw: unknown, draft: DraftLine[], products: Products): AssistantTurn | null {
+  if (!isRecord(raw) || !INTENTS.includes(raw.intencion as Intent) || !Array.isArray(raw.items)) return null;
+  const intent = raw.intencion as Intent;
+  const index = catalogIndex(products);
+  const notes: string[] = [];
+  let rejected = false;
+  let next = draft.map((l) => ({ ...l }));
+
+  // Fuera de tema o confirmación: el pedido no se toca, diga lo que diga el resto.
+  const editable = intent !== "fuera_de_tema" && intent !== "confirmar";
+
+  for (const rawItem of editable ? raw.items : []) {
+    if (isRecord(rawItem) && rawItem.accion === "quitar") {
+      const item = index.get(asText(rawItem.producto))?.item;
+      const matches = next.filter((l) => l.item === item);
+      // Si hay una sola línea de ese producto se saca aunque no coincidan modo o preparación.
+      next = next.filter(
+        (l) =>
+          l.item !== item ||
+          (matches.length > 1 && !(l.mode === rawItem.modo && l.preparacion === rawItem.preparacion))
+      );
+      continue;
+    }
+    const line = toLine(rawItem, index, notes);
+    if (!line) {
+      rejected = true;
+      continue;
+    }
+    if ((rawItem as Record<string, unknown>).accion === "reemplazar") {
+      next = [...next.filter((l) => l.item !== line.item), line];
+    } else {
+      const existing = next.find((l) => sameLine(l, line));
+      if (existing) existing.qty += line.qty;
+      else next.push(line);
+    }
+  }
+
+  const questions: Question[] = [];
+  for (const q of editable ? asArray(raw.dudas) : []) {
+    if (!isRecord(q)) continue;
+    const choices = asArray(q.opciones).flatMap((o) => {
+      const line = toLine(o, index, []);
+      return line ? [{ label: `${line.item.name} · ${amountText(line)}`, line }] : [];
+    });
+    if (choices.length) questions.push({ text: asText(q.pregunta) || "¿Cuál de estos querés?", choices });
+  }
+
+  // La página calcula los precios: una respuesta con importes, vacía o demasiado larga se reemplaza.
+  const reply = asText(raw.respuesta);
+  const unsafe =
+    !reply ||
+    reply.length > spec.limitesDeLaPagina.largoMaximoRespuesta ||
+    /\$|\bpesos\b|%|https?:|www\./i.test(reply);
+
+  return {
+    intent,
+    reply: unsafe || rejected ? spec.limitesDeLaPagina.respuestaSegura : reply,
+    draft: next,
+    questions,
+    notes,
+    unavailable: asArray(raw.noDisponibles).map(asText).filter(Boolean),
+    showPrices: asArray(raw.mostrarPrecios).flatMap((id) => index.get(asText(id))?.item ?? []),
+  };
+}
