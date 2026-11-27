@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
 import { getAllEntries, getConfig } from "@/lib/cartStore";
 import { openCart } from "@/lib/cartUi";
 import { addDraftToCart, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
@@ -20,10 +21,13 @@ interface Message {
 }
 type PendingQuestion = Question & { id: number };
 
-const CONFIRM = /^(si|sip|dale|ok|okey|confirmo|confirmar|confirmado|perfecto|listo|de una|esta bien)( si| dale| confirmo)?$/;
+const CONFIRM = /^(si|sip|dale|ok|okey|confirmo|confirmar|confirmado|completo|perfecto|listo|de una|esta bien|esta completo)( si| dale| confirmo| esta completo| agregalo| agrega)?$/;
+const DECLINE = /^(no|nop|no gracias|todavia no|no todavia|falta|no esta completo)( gracias)?$/;
+const ACCEPT_ADD = /^(si )?(agregalo|agregala|agrega|sumalo|sumala)$/;
 const REMOVE = /^(saca|sacame|sacar|quita|quitame|quitar|borra|borrame|borrar|elimina|eliminar)\b/;
 const GREETING =
-  "Escribime tu pedido como se lo dirías al carnicero. Por ejemplo: “3 kilos de vacío, 2 pecetos para milanesa y una provoleta”.";
+  "Escribime tu pedido como se lo dirías al carnicero. Por ejemplo: “3 kilos de vacío y una provoleta”. También te digo cuánta carne llevar o te paso una receta.";
+const STARTERS = ["¿Cuánta carne llevo?", "Quiero una receta"];
 
 /**
  * Popup de entrada + chat para armar el pedido escribiendo. Queda montado aunque esté cerrado, así
@@ -42,6 +46,10 @@ export function ChatAssistant({
   const [draft, setDraft] = useState<DraftLine[]>([]);
   const [questions, setQuestions] = useState<PendingQuestion[]>([]);
   const [input, setInput] = useState("");
+  // Lo que el asistente está ofreciendo ahora: una propuesta, agregados sueltos o respuestas rápidas.
+  const [offer, setOffer] = useState<Omit<Advice, "text" | "memory"> | null>({ replies: STARTERS });
+  const [wantsMore, setWantsMore] = useState(false);
+  const memory = useRef<Memory>({});
   const nextId = useRef(1);
   const panelRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -53,11 +61,17 @@ export function ChatAssistant({
     return () => document.body.classList.remove("chat-open");
   }, [open]);
 
-  // Siempre a la vista lo último que pasó.
+  // Siempre a la vista lo último que pasó. Si hay algo ofrecido, se muestra desde el comienzo del
+  // último mensaje (una receta no tiene que quedar cortada arriba).
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, draft, questions, step]);
+    if (!log) return;
+    const last = log.querySelector<HTMLElement>(".chat-messages > :last-child");
+    log.scrollTop =
+      offer && last
+        ? log.scrollTop + last.getBoundingClientRect().top - log.getBoundingClientRect().top - 12
+        : log.scrollHeight;
+  }, [messages, draft, questions, offer, step]);
 
   const msg = (from: Message["from"], text: string): Message => ({ id: nextId.current++, from, text });
   const say = (...added: Message[]) => setMessages((m) => [...m, ...added]);
@@ -68,8 +82,48 @@ export function ChatAssistant({
     say(msg("bot", "¡Listo! Cargué tu pedido. Completá tus datos y mandalo por WhatsApp."));
     setDraft([]);
     setQuestions([]);
+    setOffer({ replies: STARTERS });
+    setWantsMore(false);
+    memory.current = {};
     onStep("closed");
     openCart();
+  }
+
+  /** Agrega al borrador lo que el cliente aceptó. */
+  function add(lines: DraftLine[]) {
+    setDraft((d) => mergeLines(d, lines));
+    setWantsMore(false);
+  }
+
+  function acceptProposal(said: string) {
+    if (!offer?.proposal) return;
+    add(offer.proposal);
+    setOffer(offer.extras?.length ? { extras: offer.extras } : null);
+    say(msg("user", said), msg("bot", "¡Anotado!"));
+  }
+
+  function declineProposal(said: string) {
+    setOffer({ replies: STARTERS });
+    say(msg("user", said), msg("bot", "Dale, no lo agrego. ¿Qué más preparamos?"));
+  }
+
+  function addExtra(choice: Choice) {
+    add([choice.line]);
+    const extras = offer?.extras?.filter((e) => e.label !== choice.label) ?? [];
+    setOffer(extras.length ? { extras } : null);
+    say(msg("user", choice.label), msg("bot", "¡Sumado!"));
+  }
+
+  function askMore(said: string) {
+    setWantsMore(true);
+    setOffer({
+      extras: suggestExtras(products, draft, memory.current.people),
+      replies: ["Es para un asado", "Es para una comida", "Quiero una receta"],
+    });
+    say(
+      msg("user", said),
+      msg("bot", "¿Qué más te preparo? Escribime otro corte, o tocá alguna de estas ideas.")
+    );
   }
 
   function send(raw: string) {
@@ -79,11 +133,16 @@ export function ChatAssistant({
     const user = msg("user", text);
     const plain = normalize(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
 
+    if (offer?.proposal) {
+      if (CONFIRM.test(plain) || ACCEPT_ADD.test(plain)) return acceptProposal(text);
+      if (DECLINE.test(plain)) return declineProposal(text);
+    }
     if (draft.length > 0 && questions.length === 0 && CONFIRM.test(plain)) {
       say(user);
       confirm();
       return;
     }
+    if (draft.length > 0 && DECLINE.test(plain)) return askMore(text);
 
     if (REMOVE.test(plain)) {
       const target = parseOrder(plain.replace(REMOVE, ""), products);
@@ -94,6 +153,17 @@ export function ChatAssistant({
       setDraft(kept);
       setQuestions((qs) => qs.filter((q) => !q.choices.some((c) => names.has(c.line.item.name))));
       say(user, msg("bot", kept.length < draft.length ? "Listo, lo saqué." : "No encontré ese corte en tu pedido."));
+      return;
+    }
+
+    // Consultas al carnicero: cuánto llevar, recetas, ideas.
+    const advice = advise(text, products, memory.current, draft);
+    if (advice) {
+      const { text: answerText, memory: remembered, ...offered } = advice;
+      memory.current = remembered;
+      setOffer(offered);
+      setWantsMore(!offered.proposal);
+      say(user, msg("bot", answerText));
       return;
     }
 
@@ -113,11 +183,13 @@ export function ChatAssistant({
       replies.push(`No entendí o no tenemos: ${result.unknown.map((u) => `“${u}”`).join(", ")}.`);
     }
     if (!result.lines.length && !result.questions.length && !result.unknown.length) {
-      replies.push("Decime qué cortes querés y cuánto. Por ejemplo: “2 kg de nalga para milanesa”.");
+      replies.push("Decime qué cortes querés y cuánto, preguntame cuánta carne llevar o pedime una receta.");
     }
     if (result.lines.length) {
       setDraft((d) => mergeLines(d, result.lines));
-      replies.push("Anotado. Revisá tu pedido y confirmalo, o seguí agregando.");
+      replies.push("¡Anotado!");
+      setOffer(null);
+      setWantsMore(false);
     }
     // Si vuelve a nombrar un corte con una pregunta pendiente, la respuesta nueva la reemplaza.
     const named = new Set(
@@ -132,6 +204,8 @@ export function ChatAssistant({
 
   function answer(question: PendingQuestion, choice: Choice) {
     setDraft((d) => mergeLines(choice.replace ? d.filter((l) => l.item !== choice.line.item) : d, [choice.line]));
+    setOffer(null);
+    setWantsMore(false);
     setQuestions((qs) => qs.filter((q) => q.id !== question.id));
     // La pregunta queda en la conversación junto con la respuesta elegida.
     say(msg("bot", question.text), msg("user", choice.label));
@@ -188,6 +262,39 @@ export function ChatAssistant({
                 ))}
               </div>
 
+              {offer && (
+                <div className="chat-offer">
+                  {offer.proposal && (
+                    <div className="chat-choices">
+                      <button type="button" className="chat-choice chat-choice--primary" onClick={() => acceptProposal("Sí, agregalo")}>
+                        Sí, agregar
+                      </button>
+                      <button type="button" className="chat-choice" onClick={() => declineProposal("No, gracias")}>
+                        No, gracias
+                      </button>
+                    </div>
+                  )}
+                  {!!offer.extras?.length && (
+                    <div className="chat-choices">
+                      {offer.extras.map((c) => (
+                        <button key={c.label} type="button" className="chat-choice" onClick={() => addExtra(c)}>
+                          {c.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {offer.replies && (
+                    <div className="chat-choices">
+                      {offer.replies.map((r) => (
+                        <button key={r} type="button" className="chat-choice chat-choice--soft" onClick={() => send(r)}>
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {draft.length > 0 && (
                 <section className="chat-summary" aria-label="Tu pedido">
                   <h3>Tu pedido</h3>
@@ -241,10 +348,16 @@ export function ChatAssistant({
                 </div>
               ))}
 
-              {draft.length > 0 && questions.length === 0 && (
-                <button type="button" className="chat-btn chat-btn--primary chat-confirm" onClick={confirm}>
-                  Confirmar pedido
-                </button>
+              {draft.length > 0 && questions.length === 0 && !offer?.proposal && !wantsMore && (
+                <div className="chat-question">
+                  <p className="chat-bubble chat-bubble--bot">¿Tu pedido está completo?</p>
+                  <button type="button" className="chat-btn chat-btn--primary chat-confirm" onClick={confirm}>
+                    Sí, confirmar pedido
+                  </button>
+                  <button type="button" className="chat-btn chat-more" onClick={() => askMore("No, quiero algo más")}>
+                    No, quiero algo más
+                  </button>
+                </div>
               )}
             </div>
 
@@ -255,14 +368,22 @@ export function ChatAssistant({
                 send(input);
               }}
             >
-              <input
-                type="text"
+              {/* Varias líneas para poder pegar una receta; Enter envía. */}
+              <textarea
+                rows={1}
+                maxLength={1500}
                 className="chat-input"
                 placeholder="Escribí tu pedido…"
                 aria-label="Escribí tu pedido"
                 enterKeyHint="send"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
               />
               <button type="submit" className="chat-send" disabled={!input.trim()}>
                 Enviar

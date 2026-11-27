@@ -43,7 +43,7 @@ export function catalogText(products: Products): string {
 
 /** Instrucciones completas para la IA. Es texto estable (no lleva fecha ni datos del cliente). */
 export function buildSystemPrompt(products: Products): string {
-  const { rol, limites, interpretacion, estilo } = spec.instrucciones;
+  const { rol, limites, interpretacion, asesoramiento, estilo } = spec.instrucciones;
   const list = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
   const examples = spec.ejemplos
     .map((e) => `Cliente: ${e.mensaje}\nRespuesta: ${JSON.stringify(e.respuesta)}`)
@@ -52,6 +52,7 @@ export function buildSystemPrompt(products: Products): string {
     rol.join(" "),
     `## Límites\n${list(limites)}`,
     `## Cómo interpretar los mensajes\n${list(interpretacion)}`,
+    `## Asesoramiento y recetas\n${list(asesoramiento)}`,
     `## Estilo\n${list(estilo)}`,
     `## Entrada\n${spec.formatoEntrada.descripcion}`,
     `## Catálogo (id | nombre | categoría | formas de venta | preparaciones)\n${catalogText(products)}`,
@@ -84,7 +85,7 @@ export function buildUserMessage(draft: DraftLine[], message: string): string {
   });
 }
 
-export type Intent = "pedido" | "consulta" | "confirmar" | "saludo" | "fuera_de_tema";
+export type Intent = "pedido" | "asesoramiento" | "consulta" | "confirmar" | "saludo" | "fuera_de_tema";
 
 export interface AssistantTurn {
   intent: Intent;
@@ -92,12 +93,29 @@ export interface AssistantTurn {
   /** El pedido que queda después de aplicar los cambios. */
   draft: DraftLine[];
   questions: Question[];
+  /** Cortes recomendados: entran al pedido solo si el cliente acepta. */
+  proposal: DraftLine[];
+  recipe: { title: string; steps: string[] } | null;
   notes: string[];
   unavailable: string[];
   showPrices: Product[];
 }
 
-const INTENTS: Intent[] = ["pedido", "consulta", "confirmar", "saludo", "fuera_de_tema"];
+const INTENTS: Intent[] = ["pedido", "asesoramiento", "consulta", "confirmar", "saludo", "fuera_de_tema"];
+const UNSAFE = /\$|\bpesos\b|%|https?:|www\./i;
+
+/** Receta corta y sin importes, aunque la IA se extienda. */
+function readRecipe(raw: unknown): AssistantTurn["recipe"] {
+  if (!isRecord(raw)) return null;
+  const { pasosMaximosReceta, largoMaximoPaso } = spec.limitesDeLaPagina;
+  const clean = (v: unknown) => {
+    const text = asText(v);
+    return UNSAFE.test(text) ? "" : text.slice(0, largoMaximoPaso);
+  };
+  const title = clean(raw.titulo);
+  const steps = asArray(raw.pasos).map(clean).filter(Boolean).slice(0, pasosMaximosReceta);
+  return title && steps.length ? { title, steps } : null;
+}
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const asText = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -148,6 +166,7 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
   let rejected = false;
   let tooSmall = false;
   const questions: Question[] = [];
+  const proposal: DraftLine[] = [];
   let next = draft.map((l) => ({ ...l }));
 
   // Fuera de tema o confirmación: el pedido no se toca, diga lo que diga el resto.
@@ -167,6 +186,14 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
     }
     const read = readItem(rawItem, index);
     const replacing = isRecord(rawItem) && rawItem.accion === "reemplazar";
+    if (isRecord(rawItem) && rawItem.accion === "sugerir") {
+      // Una sugerencia nunca baja del mínimo: se lleva a lo que se puede vender.
+      const minimum = read && read.mode === "kilo" ? getMode(read.item, "kilo")?.minQty : undefined;
+      const line = read && toLine(minimum ? { ...read, qty: Math.max(read.qty, minimum) } : read, notes);
+      if (line) proposal.push(line);
+      else rejected = true;
+      continue;
+    }
     if (read) {
       // Mínimos: se verifican contra el catálogo. Sumar a algo ya anotado por kilo sí vale.
       const alreadyByKilo = !replacing && next.some((l) => l.item === read.item && l.mode === "kilo");
@@ -206,9 +233,7 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
   // La página calcula los precios: una respuesta con importes, vacía o demasiado larga se reemplaza.
   const reply = asText(raw.respuesta);
   const unsafe =
-    !reply ||
-    reply.length > spec.limitesDeLaPagina.largoMaximoRespuesta ||
-    /\$|\bpesos\b|%|https?:|www\./i.test(reply);
+    !reply || reply.length > spec.limitesDeLaPagina.largoMaximoRespuesta || UNSAFE.test(reply);
 
   return {
     intent,
@@ -220,6 +245,8 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
           : reply,
     draft: next,
     questions,
+    proposal,
+    recipe: editable ? readRecipe(raw.receta) : null,
     notes,
     unavailable: asArray(raw.noDisponibles).map(asText).filter(Boolean),
     showPrices: asArray(raw.mostrarPrecios).flatMap((id) => index.get(asText(id))?.item ?? []),

@@ -31,6 +31,10 @@ escrito con reglas fijas (`lib/orderParser.ts`), sin servidor ni IA: lo ambiguo 
 el pedido se carga en el carrito. Las formas cortas de nombrar cortes ("colita", "pechuga") están en
 `SHORT_NAMES`; si se agrega un producto o un apodo, se suma ahí.
 
+El mismo chat hace de carnicero (`lib/advisor.ts`): calcula cuánto llevar según las personas, da recetas cortas,
+sugiere acompañamientos y pregunta si el pedido está completo. Porciones, margen y recetas se editan en
+`src/data/asesor.json`. Las cantidades nunca bajan de lo que se puede vender y nada se agrega sin confirmar.
+
 ## Asistente con IA (todavía sin conectar)
 
 - `src/ai/asistente.json` — instrucciones, límites, esquema de respuesta, topes y ejemplos. Es lo que se edita

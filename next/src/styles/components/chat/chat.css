@@ -126,6 +126,11 @@ body.chat-open { overflow: hidden; }
   cursor: pointer;
 }
 
+.chat-offer { display: flex; flex-direction: column; gap: 8px; }
+.chat-choice--primary { background: var(--rosita-pink-dark); border-color: var(--rosita-pink-dark); color: #fff; }
+.chat-choice--soft { background: var(--rosita-pink-light); border-color: var(--rosita-pink-light); }
+
+.chat-form { align-items: flex-end; }
 .chat-form { display: flex; gap: 8px; padding: 10px 12px 0; background: var(--card-bg); border-top: 1px solid var(--border); }
 /* 16px: con menos, iOS hace zoom al enfocar el campo. */
 .chat-input {
@@ -134,9 +139,13 @@ body.chat-open { overflow: hidden; }
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 22px;
   font: inherit;
   font-size: 16px;
+  line-height: 1.4;
+  max-height: 96px;
+  resize: none;
+  field-sizing: content;
 }
 .chat-send {
   min-height: 44px;

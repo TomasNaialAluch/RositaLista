@@ -1,0 +1,163 @@
+{
+  "descripcion": "Porciones y recetas que usa el chat. Los precios y mínimos salen de products.json.",
+  "porciones": {
+    "margen": 1.1,
+    "personasPorDefecto": 4,
+    "asadoKgPorPersona": 0.5,
+    "asadoRepartirDesdeKg": 6,
+    "asadoCortes": ["Asado del Medio", "Vacío"],
+    "extrasAsado": [
+      { "producto": "Chorizo Puro Cerdo", "personasPorUnidad": 1 },
+      { "producto": "Morcilla Tipo Criolla", "personasPorUnidad": 2 },
+      { "producto": "Provoleta", "personasPorUnidad": 2 },
+      { "producto": "Molleja", "personasPorUnidad": 6 }
+    ]
+  },
+  "recetas": [
+    {
+      "id": "vacio-parrilla",
+      "nombre": "Vacío a la parrilla",
+      "claves": ["vacio", "parrilla"],
+      "producto": "Vacío",
+      "kgPorPersona": 0.4,
+      "ademas": "sal parrillera",
+      "pasos": [
+        "Salalo y ponelo con la grasa hacia abajo, a fuego medio-bajo.",
+        "Dejalo cerca de 1 hora sin pinchar.",
+        "Dalo vuelta 30 minutos más y dejalo reposar antes de cortar."
+      ]
+    },
+    {
+      "id": "vacio-horno",
+      "nombre": "Vacío al horno con papas",
+      "claves": ["vacio", "horno"],
+      "producto": "Vacío",
+      "kgPorPersona": 0.35,
+      "ademas": "papas, cebolla, ajo, aceite y sal",
+      "pasos": [
+        "Poné las papas y cebollas en la fuente con la carne arriba.",
+        "Cociná tapado a 180° alrededor de 1 hora y media.",
+        "Destapá 30 minutos para dorar."
+      ]
+    },
+    {
+      "id": "asado-parrilla",
+      "nombre": "Asado a la parrilla",
+      "claves": ["asado", "tira", "parrilla"],
+      "producto": "Asado del Medio",
+      "kgPorPersona": 0.5,
+      "ademas": "sal parrillera",
+      "pasos": [
+        "Poné el hueso hacia abajo, a fuego medio-bajo.",
+        "Salá y esperá unos 45 minutos.",
+        "Dalo vuelta 20 minutos más."
+      ]
+    },
+    {
+      "id": "milanesas-nalga",
+      "nombre": "Milanesas de nalga",
+      "claves": ["milanesa", "nalga"],
+      "producto": "Nalga",
+      "preparacion": "Milanesa",
+      "kgPorPersona": 0.25,
+      "ademas": "huevo, ajo, perejil y pan rallado",
+      "pasos": [
+        "Pasá la carne por huevo con ajo y perejil.",
+        "Empanala apretando bien.",
+        "Freí o cociná al horno fuerte hasta dorar de ambos lados."
+      ]
+    },
+    {
+      "id": "milanesas-pollo",
+      "nombre": "Milanesas de pollo",
+      "claves": ["milanesa", "pollo", "suprema", "pechuga"],
+      "producto": "Suprema",
+      "preparacion": "Milanesa",
+      "kgPorPersona": 0.25,
+      "ademas": "huevo, condimentos y pan rallado",
+      "pasos": [
+        "Pasá las supremas por huevo condimentado.",
+        "Empanalas.",
+        "Cocinalas hasta que no queden rosadas en el centro."
+      ]
+    },
+    {
+      "id": "pollo-horno",
+      "nombre": "Pata y muslo al horno",
+      "claves": ["pollo", "pata", "muslo", "horno"],
+      "producto": "Pata / Muslo",
+      "kgPorPersona": 0.4,
+      "ademas": "limón, ajo, orégano y papas",
+      "pasos": [
+        "Condimentá con limón, ajo y orégano.",
+        "Horno a 200° con las papas, unos 50 minutos.",
+        "Verificá que no quede rosado junto al hueso."
+      ]
+    },
+    {
+      "id": "guiso",
+      "nombre": "Estofado de paleta",
+      "claves": ["guiso", "estofado", "paleta", "olla"],
+      "producto": "Paleta",
+      "kgPorPersona": 0.25,
+      "ademas": "cebolla, morrón, puré de tomate, papas y caldo",
+      "pasos": [
+        "Dorá la carne en cubos.",
+        "Sumá las verduras, el tomate y el caldo.",
+        "Fuego bajo y tapado, 1 hora y media."
+      ]
+    },
+    {
+      "id": "salsa-bolonesa",
+      "nombre": "Salsa boloñesa",
+      "claves": ["bolonesa", "picada", "tuco", "fideo", "pasta"],
+      "producto": "Picada Especial",
+      "kgPorPersona": 0.15,
+      "ademas": "cebolla, zanahoria, puré de tomate y fideos",
+      "pasos": [
+        "Rehogá cebolla y zanahoria.",
+        "Dorá la carne picada.",
+        "Agregá el tomate y cociná 40 minutos a fuego bajo."
+      ]
+    },
+    {
+      "id": "matambre-pizza",
+      "nombre": "Matambre a la pizza",
+      "claves": ["matambre", "pizza"],
+      "producto": "Matambre",
+      "kgPorPersona": 0.35,
+      "ademas": "salsa de tomate, muzzarella y orégano",
+      "pasos": [
+        "Tiernizalo hirviéndolo en leche unos 40 minutos.",
+        "Doralo en la parrilla o el horno.",
+        "Cubrilo con salsa y queso hasta que derrita."
+      ]
+    },
+    {
+      "id": "bondiola-horno",
+      "nombre": "Bondiola al horno",
+      "claves": ["bondiola", "horno", "cerdo"],
+      "producto": "Bondiola",
+      "kgPorPersona": 0.35,
+      "ademas": "mostaza, miel, ajo y sal",
+      "pasos": [
+        "Untala con mostaza, miel y ajo.",
+        "Horno a 170° tapada, 2 horas.",
+        "Destapá 20 minutos para dorar."
+      ]
+    },
+    {
+      "id": "pechito-parrilla",
+      "nombre": "Pechito de cerdo a la parrilla",
+      "claves": ["pechito", "cerdo", "parrilla"],
+      "producto": "Pechito de Cerdo",
+      "kgPorPersona": 0.5,
+      "ademas": "limón y sal",
+      "pasos": [
+        "Salalo y ponelo con el hueso hacia abajo, a fuego medio-bajo.",
+        "Esperá cerca de 1 hora.",
+        "Dalo vuelta 20 minutos, hasta que esté bien cocido."
+      ]
+    }
+  ]
+}

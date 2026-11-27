@@ -24,6 +24,7 @@ const answer = (over: Record<string, unknown>) => ({
   intencion: "pedido",
   respuesta: "Anotado.",
   items: [],
+  receta: null,
   dudas: [],
   noDisponibles: [],
   mostrarPrecios: [],
@@ -165,6 +166,22 @@ describe("control de la respuesta de la IA", () => {
       products
     )!;
     expect(short(turn.draft)).toEqual(["Vacío|kilo|3"]);
+  });
+  it("las sugerencias no entran al pedido y respetan el mínimo", () => {
+    const turn = readAssistantResponse(
+      answer({ intencion: "asesoramiento", items: [add("vacio", "kilo", 1, "Sin manipular", "sugerir")] }),
+      [],
+      products
+    )!;
+    expect(turn.draft).toEqual([]);
+    expect(short(turn.proposal)).toEqual(["Vacío|kilo|3"]);
+  });
+  it("recorta recetas largas y descarta pasos con importes", () => {
+    const pasos = ["a".repeat(500), "Sale $ 100", "b", "c", "d"];
+    const turn = readAssistantResponse(answer({ receta: { titulo: "Prueba", pasos } }), [], products)!;
+    expect(turn.recipe!.steps).toHaveLength(3);
+    expect(turn.recipe!.steps[0]).toHaveLength(140);
+    expect(turn.recipe!.steps.join()).not.toContain("$");
   });
   it("rechaza lo que no tiene la forma esperada", () => {
     for (const bad of [null, "texto", {}, { intencion: "otra", items: [] }]) {
