@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMode, getSaleModes, money } from "../pricing";
+import { getMode, getSaleModes, money, priceParts } from "../pricing";
 import { DEFAULT_OPTION, getOptions, hasChoice } from "../preparation";
 import type { Product } from "../types";
 
@@ -69,5 +69,18 @@ describe("preparación", () => {
   it("hasChoice solo es true si hay algo más que el default", () => {
     expect(hasChoice(asado)).toBe(true);
     expect(hasChoice(suprema)).toBe(false);
+  });
+});
+
+describe("priceParts (catálogo mobile)", () => {
+  it("por unidad: titular por kilo y nota con el precio de la pieza", () => {
+    const parts = priceParts(getMode(vacio, "unidad")!);
+    expect(parts.headline).toContain("19.300");
+    expect(parts.note).toContain("~5 kg");
+    expect(parts.note).toContain("96.500");
+  });
+  it("por kilo con mínimo lo aclara; sin mínimo no hay nota", () => {
+    expect(priceParts(getMode(vacio, "kilo")!).note).toBe("Mínimo 3 kg");
+    expect(priceParts(getMode(suprema, "kilo")!).note).toBeNull();
   });
 });

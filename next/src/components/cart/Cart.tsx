@@ -78,6 +78,8 @@ export function Cart() {
   // La barra del carrito empuja hacia arriba a la nav/Orbe para no taparla.
   useEffect(() => {
     setLifted(visible);
+    // Más margen abajo para que la barra del carrito y la nav no tapen los últimos productos.
+    document.body.classList.toggle("has-cart-bar", visible);
   }, [visible]);
 
   const ticketOrder = getTicketOrder();

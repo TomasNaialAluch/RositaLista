@@ -61,7 +61,7 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.88rem;
-  color: #2b2224;
+  color: var(--text);
   margin: 0 0 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -80,7 +80,7 @@
 
 .rl-price {
   font-family: 'Inter', system-ui, sans-serif;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-weight: 700;
   font-size: 0.85rem;
   margin: 0;
@@ -114,7 +114,7 @@
 .rl-add-btn {
   width: 100%;
   border: none;
-  background: #c14f6b;
+  background: var(--rosita-pink);
   color: #fff;
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
@@ -126,7 +126,7 @@
 }
 
 .rl-add-btn:hover {
-  background: #a53d57;
+  background: var(--rosita-pink-dark);
 }
 
 .rl-add-btn:active {
@@ -137,7 +137,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f7e8ec;
+  background: var(--rosita-pink-light);
   border-radius: 999px;
   padding: 3px;
   animation: rl-pop 0.18s ease;
@@ -149,7 +149,7 @@
   border-radius: 50%;
   border: none;
   background: #fff;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-size: 0.9rem;
   line-height: 1;
   cursor: pointer;
@@ -161,7 +161,7 @@
 .rl-qty {
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-size: 0.78rem;
 }
 
@@ -201,7 +201,7 @@
 
 .rl-modal-title {
   font-family: 'Playfair Display', serif;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-size: 1.1rem;
   margin: 0 0 14px;
 }
@@ -211,7 +211,7 @@
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  border: 1.5px solid #f7e8ec;
+  border: 1.5px solid var(--rosita-pink-light);
   background: #fff;
   border-radius: 14px;
   padding: 12px 14px;
@@ -222,17 +222,17 @@
 }
 
 .rl-modal-option:hover {
-  background: #f7e8ec;
+  background: var(--rosita-pink-light);
 }
 
 .rl-modal-option-label {
   font-weight: 700;
-  color: #2b2224;
+  color: var(--text);
   font-size: 0.92rem;
 }
 
 .rl-modal-option-detail {
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-weight: 600;
   font-size: 0.88rem;
   margin-top: 2px;
@@ -256,7 +256,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #f7e8ec;
+  border-bottom: 1px solid var(--rosita-pink-light);
 }
 
 .rl-modal-mode-row:last-of-type {
@@ -273,12 +273,12 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.85rem;
-  color: #2b2224;
+  color: var(--text);
 }
 
 .rl-modal-mode-detail {
   font-family: 'Inter', system-ui, sans-serif;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-weight: 600;
   font-size: 0.8rem;
   margin-top: 1px;
@@ -294,7 +294,7 @@
   justify-content: space-between;
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   font-size: 0.95rem;
   padding: 12px 0 4px;
 }

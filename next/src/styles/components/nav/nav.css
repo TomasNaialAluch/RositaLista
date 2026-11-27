@@ -50,7 +50,7 @@
   flex-shrink: 0;
   border: none;
   background: transparent;
-  color: #a53d57;
+  color: var(--rosita-pink-dark);
   padding: 12px 14px;
   border-radius: 999px;
   font-family: 'Inter', system-ui, sans-serif;
@@ -66,7 +66,7 @@
 }
 
 .rn-btn--active {
-  background: #c14f6b;
+  background: var(--rosita-pink);
   color: #fff;
 }
 
@@ -107,6 +107,6 @@
 }
 
 .rn-dot--active {
-  background: #a53d57;
+  background: var(--rosita-pink-dark);
   transform: scale(1.3);
 }

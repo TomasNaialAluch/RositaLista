@@ -45,6 +45,16 @@ export function getSaleModes(item: Product): SaleMode[] {
   return modes;
 }
 
+/**
+ * El precio partido en dos para el catálogo en mobile: el valor por kilo como titular y, abajo,
+ * lo que se paga de verdad (la pieza o el mínimo). Evita "$ 21.000 / kg (~2 kg) = $ 42.000" en una línea.
+ */
+export function priceParts(mode: SaleMode): { headline: string; note: string | null } {
+  const headline = `${money(mode.precioPorKg)} / kg`;
+  if (mode.key === "unidad") return { headline, note: `Pieza ~${mode.pesoAproxKg} kg: ${money(mode.unitPrice)}` };
+  return { headline, note: mode.minQty > 1 ? `Mínimo ${mode.minQty} kg` : null };
+}
+
 export function getMode(item: Product, modeKey: ModeKey): SaleMode | null {
   return getSaleModes(item).find((m) => m.key === modeKey) || null;
 }

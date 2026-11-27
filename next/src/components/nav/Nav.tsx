@@ -6,7 +6,7 @@ import type { Products } from "@/lib/types";
 
 const PAGE_SIZE_MOBILE = 3;
 const SWIPE_THRESHOLD = 30;
-const DESKTOP_QUERY = "(min-width: 600px)";
+const DESKTOP_QUERY = "(min-width: 640px)";
 const FADE_MS = 160;
 
 function chunk<T>(arr: T[], size: number): T[][] {
@@ -24,7 +24,7 @@ interface Props {
 /**
  * Barra de navegación flotante por categorías. En mobile no entran todas: se arma por "páginas"
  * de 3 (deslizar para pasar), y si el texto no entra en el ancho se muestran solo los íconos.
- * En desktop (>= 600px) se muestran todas juntas. Port de js/components/nav/nav.js.
+ * En desktop (>= 640px) se muestran todas juntas. Port de js/components/nav/nav.js.
  */
 export function Nav({ categories, lifted, onSelect }: Props) {
   const entries = Object.entries(categories);

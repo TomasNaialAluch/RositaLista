@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCart } from "@/lib/cartStore";
 import { DEFAULT_OPTION, hasChoice } from "@/lib/preparation";
-import { getSaleModes } from "@/lib/pricing";
+import { getSaleModes, priceParts } from "@/lib/pricing";
 import { activeCombos, addOrIncrement, decrementRespectingMin, increment, qtyText, type Combo } from "@/lib/purchase";
 import type { Product, SaleMode } from "@/lib/types";
 import { DetailModal, ModeModal, PrepModal, QuantityModal } from "./PurchaseModals";
@@ -89,7 +89,8 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
         <p className={`${p}-unavailable`}>Consultar precio</p>
       ) : (
         <>
-          <p className={`${p}-price`}>{mainMode.detail}</p>
+          <p className={`${p}-price`}>{priceParts(mainMode).headline}</p>
+          {priceParts(mainMode).note && <p className={`${p}-price-alt`}>{priceParts(mainMode).note}</p>}
           {altMode && (
             <p className={`${p}-price-alt`}>
               {altMode.aliasName ? `${altMode.label} (${altMode.aliasName})` : altMode.label}: {altMode.detail}
