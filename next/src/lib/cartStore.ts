@@ -144,13 +144,21 @@ export function applySplit(
   emit();
 }
 
-export function changeQty(catKey: string, item: Product, mode: ModeKey, delta: number, preparacion?: string): number {
+/** Suma/resta sobre el ticket activo, salvo que se indique otro (ej: Calcular Asado opera sobre el Ticket Asado). */
+export function changeQty(
+  catKey: string,
+  item: Product,
+  mode: ModeKey,
+  delta: number,
+  preparacion?: string,
+  ticketId: string = activeTicketId
+): number {
   const modeInfo = getMode(item, mode);
-  if (!modeInfo) return 0;
+  if (!modeInfo || !tickets[ticketId]) return 0;
 
   const prep = preparacion || DEFAULT_OPTION;
   const key = `${catKey}|${item.name}|${mode}|${prep}`;
-  const lines = tickets[activeTicketId].lines;
+  const lines = tickets[ticketId].lines;
   const current = lines[key]?.qty || 0;
   const next = Math.max(0, current + delta);
 

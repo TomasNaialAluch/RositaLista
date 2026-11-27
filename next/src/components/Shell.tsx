@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import asadoOrder from "@/data/asadoOrder.json";
+import { applyAsadoOrder, reorderForAsado } from "@/lib/asado";
 import { initCart } from "@/lib/cartStore";
 import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
+import { AsadoButton, AsadoChips, AsadoOverlays } from "./asado/AsadoUi";
+import { useAsado } from "./asado/useAsado";
 import { Cart } from "./cart/Cart";
 import { CategorySection } from "./catalog/CategorySection";
 import { SearchBar } from "./catalog/SearchBar";
@@ -14,7 +18,9 @@ import { Header } from "./chrome/Header";
 import { Intro } from "./chrome/Intro";
 import { ViewToggle, type View } from "./chrome/ViewToggle";
 
-/** Raíz de la página (equivalente a js/app.js). Se va completando paso a paso. */
+const ASADO_ORDER: Record<string, string[]> = asadoOrder;
+
+/** Raíz de la página (equivalente a js/app.js). */
 export function Shell({ config, products }: { config: Config; products: Products }) {
   // El carrito necesita la config (mínimo de venta, barrios) antes de que se agregue nada.
   initCart(config);
@@ -44,8 +50,15 @@ export function Shell({ config, products }: { config: Config; products: Products
     });
   }, []);
 
-  const visible = catKeys
-    .map((catKey) => ({ catKey, category: filterCategory(products[catKey], query) }))
+  const asado = useAsado(products, goToCategory);
+  const asadoOnly = asado.active && asado.chip === "asado";
+
+  // Primero el orden/filtro del modo Asado y después el de la búsqueda.
+  const visible = (asado.active ? reorderForAsado(catKeys) : catKeys)
+    .map((catKey) => {
+      const category = asadoOnly ? applyAsadoOrder(products[catKey], ASADO_ORDER[catKey]) : products[catKey];
+      return { catKey, category: filterCategory(category, query) };
+    })
     .filter(({ category }) => category.items.length > 0);
 
   function onSearch(q: string, raw: string) {
@@ -63,8 +76,10 @@ export function Shell({ config, products }: { config: Config; products: Products
       <div className="catalog-toolbar">
         <CollapseToggle collapsed={allCollapsed} onToggle={toggleAll} />
         <ViewToggle view={view} onChange={setView} />
+        <AsadoButton asado={asado} />
       </div>
       <SearchBar value={rawQuery} onChange={onSearch} />
+      <AsadoChips asado={asado} />
       <section id="catalog">
         {query && visible.length === 0 ? (
           <div className="search-empty">
@@ -85,10 +100,13 @@ export function Shell({ config, products }: { config: Config; products: Products
               collapsed={!!collapsed[catKey]}
               onToggleCollapsed={() => setCollapsed((c) => ({ ...c, [catKey]: !c[catKey] }))}
               entering={searched}
+              // El modo selección solo existe en la grilla (mismo límite que el estático).
+              selection={view === "grid" ? asado.selectionFor(catKey) : undefined}
             />
           ))
         )}
       </section>
+      <AsadoOverlays asado={asado} />
       <Cart />
       <Orbe categories={products} onSelectCategory={goToCategory} />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
