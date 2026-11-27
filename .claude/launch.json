@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "next", "run", "dev"],
       "port": 3100
+    },
+    {
+      "name": "firebase",
+      "runtimeExecutable": "firebase",
+      "runtimeArgs": ["emulators:start", "--only", "hosting", "--project", "rosita-b76eb"],
+      "port": 5000
     }
   ]
 }

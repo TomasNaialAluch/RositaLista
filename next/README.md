@@ -34,7 +34,17 @@ de WhatsApp tienen que coincidir.
 - La vista lista refleja las cantidades del carrito.
 - Al buscar, los productos no tienen animación de salida.
 
-## Pendiente antes de pasar a `main`
+## Publicación (Firebase Hosting)
 
-Configurar la publicación: el estático se sirve desde la raíz del repo; Next necesita publicar `next/out`
-(y, si es GitHub Pages bajo `/RositaLista`, configurar `basePath` y las rutas de imágenes).
+La configuración está en la raíz del repo (`firebase.json` y `.firebaserc`, proyecto `rosita-b76eb`).
+Desde la raíz:
+
+```
+firebase hosting:channel:deploy prueba   # URL temporal, no toca el sitio publicado
+firebase deploy --only hosting           # reemplaza el sitio publicado
+```
+
+Los dos corren antes los tests y el build, y publican `next/out`. La versión estática no se ve afectada.
+
+Ojo: al 27/11/2026 el sitio publicado en ese proyecto es otra app ("Rosita - Tienda Online", con inicio de
+sesión). `firebase deploy` la reemplaza.
