@@ -22,8 +22,9 @@ const tree: Record<string, Omit<Recipe, "producto">[]> = recetario.cortes;
 export const recipes: Recipe[] = Object.entries(tree).flatMap(([producto, list]) => list.map((r) => ({ ...r, producto })));
 
 /** Lo único que lee la IA del recetario: una línea por corte con los nombres de sus recetas. */
-export const recipeIndex = () =>
+export const recipeIndex = (cuts: string[] = []) =>
   Object.entries(tree)
+    .filter(([cut]) => !cuts.length || cuts.includes(cut))
     .map(([cut, list]) => `${cut}: ${list.map((r) => (r.kgPorPersona ? `${r.nombre} (${r.kgPorPersona} kg por persona)` : r.nombre)).join("; ")}`)
     .join("\n");
 

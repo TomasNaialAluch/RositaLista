@@ -52,6 +52,9 @@ Qué carne va con cada plato está en `src/data/asesor.json` (`guia`); las recet
 `src/data/recetario.json`, ordenadas por corte. La IA recibe solo los nombres y la página completa los pasos.
 La forma de contestar está en `src/ai/asistente.json`.
 
+Qué lee la IA en cada consulta sale de un árbol (`src/data/arbol.json` y `lib/routing.ts`): rama → tipo de
+plato → cortes y recetas. La página elige la rama; si duda, una primera consulta corta la elige.
+
 Las cuentas del asado (`lib/asadoChat.ts`) y los pedidos con nombre (`lib/ticketChat.ts`) los resuelve la
 página sin consultar a la IA. Nada se saca del carrito sin que el cliente lo confirme.
 

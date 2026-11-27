@@ -37,54 +37,63 @@
     "platos": [
       {
         "plato": "Sopa o crema",
+        "claves": ["sopa", "crema", "caldo"],
         "cortes": ["Roastbeef", "Paleta"],
         "como": "Cocida a fuego lento y desmechada, servida arriba de la sopa.",
         "evitar": ["Picada Especial"]
       },
       {
         "plato": "Guiso, estofado o carne a la olla",
+        "claves": ["guiso", "estofado", "olla", "cazuela"],
         "cortes": ["Paleta", "Roastbeef"],
         "como": "En cubos, dorada y después a fuego bajo.",
         "evitar": ["Lomo Premium", "Ojo de Bife", "Entraña"]
       },
       {
         "plato": "Desmechada (sándwich, tacos)",
+        "claves": ["desmechada", "desmechado", "taco", "sandwich"],
         "cortes": ["Roastbeef", "Paleta", "Bondiola"],
         "como": "Cocción larga con líquido hasta que se deshaga con el tenedor.",
         "evitar": ["Picada Especial", "Lomo Premium"]
       },
       {
         "plato": "Salsa, relleno, empanadas o pastel",
+        "claves": ["salsa", "tuco", "bolonesa", "empanada", "pastel", "relleno"],
         "cortes": ["Picada Especial"],
         "como": "Picada, dorada con cebolla.",
         "evitar": ["Lomo Premium", "Ojo de Bife"]
       },
       {
         "plato": "Horno",
+        "claves": ["horno"],
         "cortes": ["Vacío", "Peceto", "Bondiola", "Pata / Muslo"],
         "como": "La pieza con verduras, tapada y destapada al final.",
         "evitar": ["Picada Especial", "Entraña"]
       },
       {
         "plato": "Parrilla",
+        "claves": ["parrilla", "parrillada"],
         "cortes": ["Asado del Medio", "Vacío", "Matambre", "Pechito de Cerdo"],
         "como": "Fuego medio-bajo y sin apuro.",
         "evitar": ["Picada Especial", "Peceto"]
       },
       {
         "plato": "Plancha o sartén",
+        "claves": ["plancha", "sarten", "churrasco"],
         "cortes": ["Bife de Chorizo", "Bife Angosto", "Bife Ancho", "Churrasquito de Pollo"],
         "como": "En churrascos, vuelta y vuelta.",
         "evitar": ["Peceto", "Asado del Medio"]
       },
       {
         "plato": "Milanesas",
+        "claves": ["milanesa"],
         "cortes": ["Nalga", "Cuadrada", "Bola de Lomo", "Suprema"],
         "como": "Fileteada para milanesa.",
         "evitar": ["Picada Especial", "Asado del Medio"]
       },
       {
         "plato": "Salteado o wok",
+        "claves": ["salteado", "wok"],
         "cortes": ["Suprema", "Solomillo", "Bife Angosto"],
         "como": "En tiras finas a fuego fuerte.",
         "evitar": ["Asado del Medio", "Paleta"]

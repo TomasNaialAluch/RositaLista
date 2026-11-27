@@ -5,7 +5,7 @@ import { addRecipe } from "@/lib/account/data";
 import { planAsado, type AsadoState } from "@/lib/asadoChat";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
 import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
-import { askAssistant, assistantEnabled, loadAssistant, turnText, type PastTurn } from "@/lib/assistantClient";
+import { askAssistant, assistantEnabled, loadAssistant, turnText, type AskModel, type PastTurn } from "@/lib/assistantClient";
 import type { AssistantTurn } from "@/lib/aiAssistant";
 import { toSavedItem } from "@/lib/account/data";
 import { getActiveTicketId, getConfig, getTicket, getTicketEntries, getTicketOrder, getTotalKg, useCart } from "@/lib/cartStore";
@@ -240,8 +240,12 @@ export function ChatAssistant({
   async function askAI(text: string) {
     say(msg("user", text));
     setThinking(true);
-    countToday();
-    const turn = await askAssistant(loadAssistant(products), text, draft, past.current, products);
+    // El tope del día cuenta cada consulta real (a veces son dos: elegir la rama y responder).
+    const counted = loadAssistant().then((ask): AskModel => (request) => {
+      countToday();
+      return ask(request);
+    });
+    const turn = await askAssistant(counted, text, draft, past.current, products);
     setThinking(false);
     if (turn) applyTurn(text, turn);
     else sendWithRules(text, false);

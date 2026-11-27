@@ -1,11 +1,13 @@
 // Une las reglas de ai/asistente.json con el catálogo, y controla lo que devuelve la IA antes de que
 // toque el pedido. No llama a ningún servicio: eso va en el servidor, que es el único que tiene la clave.
 import spec from "@/ai/asistente.json";
+import arbol from "@/data/arbol.json";
 import asesor from "@/data/asesor.json";
 import type { DraftLine, Question } from "./orderParser";
 import { getMode, getSaleModes } from "./pricing";
 import { DEFAULT_OPTION, getOptions } from "./preparation";
 import { recipeByName, recipeIndex } from "./recipes";
+import { EVERYTHING, type Route } from "./routing";
 import { amountText, belowMinimum } from "./saleRules";
 import { normalize } from "./search";
 import type { ModeKey, Product, Products } from "./types";
@@ -66,34 +68,47 @@ export function portionsText(products: Products): string {
 }
 
 /** Qué carne va con cada plato (data/asesor.json) y el índice del recetario de la casa. */
-export function cookbookText(): string {
-  const { reglas, platos } = asesor.guia;
+export function cookbookText(route: Route = EVERYTHING): string {
+  const { reglas } = asesor.guia;
+  const chosen = asesor.guia.platos.filter((p) => route.platos.includes(p.plato));
+  const platos = chosen.length ? chosen : asesor.guia.platos;
   return [
     ...reglas.map((r) => `- ${r}`),
     "Tipo de plato | cortes que van | cómo | evitar",
     ...platos.map((p) => `${p.plato} | ${p.cortes.join(", ")} | ${p.como} | ${p.evitar.join(", ")}`),
     "Recetario de la casa (corte: recetas)",
-    recipeIndex(),
+    recipeIndex(route.cortes),
   ].join("\n");
 }
 
-/** Instrucciones completas para la IA. Es texto estable (no lleva fecha ni datos del cliente). */
-export function buildSystemPrompt(products: Products): string {
+/** Las categorías que pide la rama; si no pide ninguna, todo el catálogo. */
+export function scopedProducts(products: Products, route: Route): Products {
+  const keys = Object.keys(products).filter((k) => route.categorias.includes(k));
+  return keys.length ? Object.fromEntries(keys.map((k) => [k, products[k]])) : products;
+}
+
+/** Instrucciones para la IA: el tronco (siempre) y la rama elegida. Sin ruta, todo. No lleva datos del cliente. */
+export function buildSystemPrompt(products: Products, route: Route = EVERYTHING): string {
   const { rol, limites, interpretacion, asesoramiento, estilo } = spec.instrucciones;
   const list = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
+  const branch = route.rama === "pedido" || route.rama === "receta" || route.rama === "consulta" ? arbol.ramas[route.rama] : null;
+  const has = (section: string) => !branch || (branch.secciones as string[]).includes(section);
+  const scoped = scopedProducts(products, route);
+  const partial = Object.keys(scoped).length < Object.keys(products).length;
   const examples = spec.ejemplos
+    .filter((e) => !branch || branch.ejemplos.includes(e.respuesta.intencion))
     .map((e) => `Cliente: ${e.mensaje}\nRespuesta: ${JSON.stringify(e.respuesta)}`)
     .join("\n\n");
   return [
     rol.join(" "),
     `## Límites\n${list(limites)}`,
-    `## Cómo interpretar los mensajes\n${list(interpretacion)}`,
-    `## Asesoramiento y recetas\n${list(asesoramiento)}`,
-    `## Porciones\n${portionsText(products)}`,
-    `## Guía de cocina\n${cookbookText()}`,
+    ...(has("interpretacion") ? [`## Cómo interpretar los mensajes\n${list(interpretacion)}`] : []),
+    ...(has("asesoramiento") ? [`## Asesoramiento y recetas\n${list(asesoramiento)}`] : []),
+    ...(has("porciones") ? [`## Porciones\n${portionsText(products)}`] : []),
+    ...(has("guia") ? [`## Guía de cocina\n${cookbookText(route)}`] : []),
     `## Estilo\n${list(estilo)}`,
     `## Entrada\n${spec.formatoEntrada.descripcion}`,
-    `## Catálogo (id | nombre | categoría | formas de venta | preparaciones)\n${catalogText(products)}`,
+    `## Catálogo${partial ? " (parcial: lo que no figure acá va en noDisponibles)" : ""} (id | nombre | categoría | formas de venta | preparaciones)\n${catalogText(scoped)}`,
     `## Ejemplos\n${examples}`,
   ].join("\n\n");
 }

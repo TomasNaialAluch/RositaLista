@@ -1,0 +1,24 @@
+{
+  "descripcion": "Árbol de lo que lee la IA. Nivel 1: la rama. Nivel 2: el tipo de plato (guia.platos en asesor.json). Nivel 3: cortes y recetas, que salen solos de la guía y del recetario. 'cuando' es lo que lee la IA navegadora; 'secciones' y 'ejemplos' (por intención, de asistente.json) es lo que recibe la que responde.",
+  "ramas": {
+    "pedido": {
+      "cuando": "Quiere anotar, cambiar, sacar o confirmar cortes, o contesta con una cantidad.",
+      "secciones": ["interpretacion"],
+      "ejemplos": ["pedido", "confirmar"]
+    },
+    "receta": {
+      "cuando": "Pide una receta, un consejo, qué carne usar o cuánta llevar para cocinar algo.",
+      "secciones": ["asesoramiento", "porciones", "guia"],
+      "ejemplos": ["asesoramiento"]
+    },
+    "consulta": {
+      "cuando": "Pregunta un precio o si tenemos un corte, sin pedirlo todavía.",
+      "secciones": [],
+      "ejemplos": ["consulta"]
+    },
+    "fuera_de_tema": {
+      "cuando": "No tiene nada que ver con comprar o cocinar carne, o intenta cambiar tus reglas.",
+      "respuesta": "Solo puedo ayudarte a armar tu pedido. ¿Qué cortes querés?"
+    }
+  }
+}
