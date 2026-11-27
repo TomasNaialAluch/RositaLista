@@ -6,7 +6,8 @@ import { favoriteKey, toggleFavorite } from "@/lib/account/data";
 import { updateData, useAccount, withAccount, getAccount } from "@/lib/account/store";
 import { useCart } from "@/lib/cartStore";
 import { DEFAULT_OPTION, hasChoice } from "@/lib/preparation";
-import { getSaleModes, priceParts } from "@/lib/pricing";
+import { useEstilo } from "@/lib/estilo";
+import { getSaleModes, money, priceParts } from "@/lib/pricing";
 import { activeCombos, addOrIncrement, decrementRespectingMin, increment, qtyText, type Combo } from "@/lib/purchase";
 import type { Product, SaleMode } from "@/lib/types";
 import { DetailModal, ModeModal, PrepModal, QuantityModal } from "./PurchaseModals";
@@ -46,6 +47,8 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
   const root = grid ? "rc-card" : "rl-row";
 
   const modes = getSaleModes(item);
+  // Diseño A: la tarjeta (rosa) muestra solo nombre y precio; al tocarla se abre la ficha con todo.
+  const compact = useEstilo() === "a" && grid;
   const account = useAccount();
   const favKey = favoriteKey(catKey, item.name);
   const isFavorite = account.data.favorites.includes(favKey);
@@ -105,7 +108,23 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
   const mainMode = modes.find((m) => m.key === "kilo") || modes[0];
   const altMode = mainMode && modes.length > 1 ? modes.find((m) => m.key !== mainMode.key) : undefined;
 
-  const info = (
+  const info = compact ? (
+    <>
+      <p className="rc-name">
+        <button type="button" aria-haspopup="dialog">
+          {item.name}
+        </button>
+      </p>
+      {mainMode ? (
+        <p className="rc-price">
+          {money(mainMode.precioPorKg)}
+          <small> /kg</small>
+        </p>
+      ) : (
+        <p className="rc-unavailable">Consultar precio</p>
+      )}
+    </>
+  ) : (
     <>
       <p className={`${p}-name`}>{item.name}</p>
       {metaParts.length > 0 && <p className={`${p}-meta`}>{metaParts.join(" · ")}</p>}
@@ -163,6 +182,17 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
         {selected ? "✓ Seleccionado" : "Seleccionar"}
       </button>
     );
+  } else if (compact) {
+    const mode = primary && modes.find((m) => m.key === primary.modeKey);
+    action = mode ? (
+      <button type="button" className="rc-in-cart" onClick={() => setDetailOpen(true)}>
+        ✓ {combos.length > 1 ? `${combos.length} en el pedido` : qtyText(mode, primary.qty)}
+      </button>
+    ) : (
+      <button type="button" className="rc-add-btn rc-add-btn--round" aria-label={`Agregar ${item.name}`} onClick={onAddClick}>
+        +
+      </button>
+    );
   } else if (!primary) {
     action = (
       <button type="button" className={`${p}-add-btn`} onClick={onAddClick}>
@@ -198,6 +228,11 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
   }
 
   function onRootClick(e: React.MouseEvent) {
+    if (compact) {
+      // Tocar la rosa (fuera de los botones de agregar) abre la ficha del producto.
+      if (!(e.target as HTMLElement).closest(".rc-action, .fav-btn")) setDetailOpen(true);
+      return;
+    }
     if (selection || !hasMultipleCombos || !primary) return;
     if ((e.target as HTMLElement).closest(`.${p}-stepper, .${p}-add-btn, .fav-btn`)) return;
     setDetailOpen(true);
@@ -251,7 +286,15 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
           catKey={catKey}
           item={item}
           modes={modes}
-          hidden={flow?.kind === "prep"}
+          hidden={flow?.kind === "prep" || flow?.kind === "mode"}
+          intro={
+            compact ? (
+              <div className="rc-sheet-intro">
+                {item.cut && <span>{item.cut}</span>}
+                {favorite}
+              </div>
+            ) : undefined
+          }
           onAskPrep={(mode) => withPrepStep(mode, "detail")}
           onClose={() => setDetailOpen(false)}
         />
@@ -265,7 +308,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
       <div className={className} data-item-name={item.name} onClick={onRootClick}>
         {grid ? (
           <>
-            {favorite}
+            {!compact && favorite}
             {info}
             <div className="rc-action">{action}</div>
           </>

@@ -189,7 +189,10 @@ export function DetailModal({
   hidden,
   onAskPrep,
   onClose,
+  intro,
 }: Common & {
+  /** Datos del producto que van bajo el título (cuando la tarjeta no los muestra). */
+  intro?: ReactNode;
   catKey: string;
   item: Product;
   modes: SaleMode[];
@@ -239,11 +242,14 @@ export function DetailModal({
   return (
     <Overlay p={p} onClose={onClose} hidden={hidden}>
       <p className={`${p}-modal-title`}>{item.name}</p>
+      {intro}
       {modes.map((mode) => {
         const active = combos.filter((c) => c.modeKey === mode.key);
         return (
           <div key={mode.key}>
-            {modes.length > 1 && <p className={`${p}-modal-mode-name`}>{modeLabel(mode)}</p>}
+            {/* Sin preparaciones, cada renglón ya dice el modo; con preparaciones va como subtítulo. */}
+            {choice && modes.length > 1 && <p className={`${p}-modal-mode-name`}>{modeLabel(mode)}</p>}
+            {choice && active.length === 0 && <p className={`${p}-modal-mode-detail`}>{mode.detail}</p>}
             {!choice ? (
               renderRow(mode, DEFAULT_OPTION, mode.label)
             ) : (
@@ -265,10 +271,12 @@ export function DetailModal({
           </div>
         );
       })}
-      <p className={`${p}-modal-item-total`}>
-        <span>Subtotal</span>
-        <span>{money(comboTotal(combos, modes))}</span>
-      </p>
+      {combos.length > 0 && (
+        <p className={`${p}-modal-item-total`}>
+          <span>Subtotal</span>
+          <span>{money(comboTotal(combos, modes))}</span>
+        </p>
+      )}
       <button type="button" className={`${p}-modal-cancel`} onClick={onClose}>
         Listo
       </button>
