@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { ESTILOS, setEstilo, useEstilo } from "@/lib/estilo";
+import { setEstilo, useEstilo } from "@/lib/estilo";
 
 /**
- * Para comparar las propuestas de diseño: aparece solo si la dirección trae ?estilo=…
- * (ej: ?estilo=a). Sin ese parámetro la página no cambia.
+ * Aplica el diseño al documento. Sin barra para elegir: el oficial ya viene puesto desde layout.tsx y
+ * `?estilo=…` en la dirección permite ver los otros.
  */
-export function StyleSwitcher() {
+export function StyleController() {
   const style = useEstilo();
 
   useEffect(() => {
@@ -16,31 +16,17 @@ export function StyleSwitcher() {
   }, []);
 
   useEffect(() => {
-    if (!style) return;
     const root = document.documentElement;
     // E es el diseño A con otra tarjeta (la caja de rosas).
     if (style === "actual") delete root.dataset.estilo;
     else root.dataset.estilo = style === "e" ? "a" : style;
     if (style === "e") root.dataset.tarjeta = "caja";
     else delete root.dataset.tarjeta;
-    const url = new URL(window.location.href);
-    url.searchParams.set("estilo", style);
-    window.history.replaceState(null, "", url);
     // Cambia el ancho de los textos: la barra de categorías vuelve a medir.
     window.dispatchEvent(new Event("resize"));
   }, [style]);
 
-  if (!style) return null;
-  return (
-    <div className="estilo-selector" role="group" aria-label="Elegir diseño">
-      {ESTILOS.map((s) => (
-        <button key={s.id} type="button" aria-pressed={style === s.id} onClick={() => setEstilo(s.id)}>
-          <strong>{s.label}</strong>
-          {s.nombre && <span>{s.nombre}</span>}
-        </button>
-      ))}
-    </div>
-  );
+  return null;
 }
 
 /** Portadas propias de los diseños B y D (el resto usa el encabezado de siempre). */

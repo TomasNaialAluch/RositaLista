@@ -1,4 +1,4 @@
-// Diseño elegido para comparar propuestas (?estilo=a|b|c|d). "actual" o nada = la página de siempre.
+// Diseño de la página. El oficial es "e" (La caja); las otras propuestas se ven con ?estilo=a|b|c|d|actual.
 import { useSyncExternalStore } from "react";
 
 export const ESTILOS = [
@@ -11,22 +11,22 @@ export const ESTILOS = [
 ] as const;
 export type Estilo = (typeof ESTILOS)[number]["id"];
 
-/** null: no se está comparando (no se muestra el selector). */
-let current: Estilo | null = null;
+export const OFICIAL: Estilo = "e";
+let current: Estilo = OFICIAL;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
 
-export const useEstilo = (): Estilo | null =>
+export const useEstilo = (): Estilo =>
   useSyncExternalStore(
     subscribe,
     () => current,
-    () => null
+    () => OFICIAL
   );
 
 export function setEstilo(next: string) {
-  current = ESTILOS.find((e) => e.id === next)?.id ?? "actual";
+  current = ESTILOS.find((e) => e.id === next)?.id ?? OFICIAL;
   listeners.forEach((l) => l());
 }

@@ -30,7 +30,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    // Los atributos son los del diseño oficial (ver lib/estilo.ts): así no parpadea al cargar.
+    <html lang="es" data-estilo="a" data-tarjeta="caja" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

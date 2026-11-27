@@ -70,11 +70,11 @@ Comprar no pide cuenta. Con cuenta: favoritos, historial de pedidos para repetir
   Google) y agregar el bloque de `firebase/firestore.rules` (ya publicado en `rosita-lista`).
 - Las reglas del proyecto propio están en `firebase/firestore.rules`.
 
-## Propuestas de diseño
+## Diseño
 
-Agregando `?estilo=a` (Florería), `b` (Póster), `c` (App), `d` (La abuela) o `e` (La caja: A con tarjetas en forma de caja de rosas) a la dirección aparece un
-selector para compararlas con la actual. Están en `src/styles/temas/temas.css`; las portadas de B y D, en
-`components/chrome/StyleSwitcher.tsx`. Sin el parámetro, la página no cambia.
+El oficial es **La caja** (tarjetas en forma de caja de rosas). Las otras propuestas quedan para consulta
+agregando `?estilo=a` (Florería), `b` (Póster), `c` (App), `d` (La abuela) o `actual` (la de antes) a la
+dirección. Están en `src/styles/temas/temas.css`; las portadas de B y D, en `components/chrome/StyleSwitcher.tsx`.
 
 `public/rosa.svg` es la rosa del logo vectorizada; se regenera con `python scripts/rosa-a-svg.py` (requiere Pillow).
 
