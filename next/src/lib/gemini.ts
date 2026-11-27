@@ -24,8 +24,8 @@ export function createGemini(products: Products): AskModel {
     const result = await model.generateContent(
       {
         contents: [
-          ...past.map((t) => ({ role: t.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: t.content }] })),
-          { role: "user" as const, parts: [{ text: message }] },
+          ...past.map((t) => ({ role: t.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ type: "text" as const, text: t.content }] })),
+          { role: "user" as const, parts: [{ type: "text" as const, text: message }] },
         ],
       },
       { signal }
