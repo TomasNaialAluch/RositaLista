@@ -84,6 +84,7 @@ body.chat-open { overflow: hidden; }
   font-size: 0.95rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .chat-bubble--bot { align-self: flex-start; background: var(--card-bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
 .chat-bubble--user { align-self: flex-end; background: var(--rosita-pink-light); border-bottom-right-radius: 4px; }

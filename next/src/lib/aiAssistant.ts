@@ -2,9 +2,9 @@
 // toque el pedido. No llama a ningún servicio: eso va en el servidor, que es el único que tiene la clave.
 import spec from "@/ai/asistente.json";
 import type { DraftLine, Question } from "./orderParser";
-import { amountText } from "./orderParser";
 import { getMode, getSaleModes } from "./pricing";
 import { DEFAULT_OPTION, getOptions } from "./preparation";
+import { amountText, belowMinimum } from "./saleRules";
 import { normalize } from "./search";
 import type { ModeKey, Product, Products } from "./types";
 
@@ -104,27 +104,34 @@ const asText = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const sameLine = (a: DraftLine, b: DraftLine) =>
   a.item === b.item && a.mode === b.mode && a.preparacion === b.preparacion;
 
-/** Valida un item contra el catálogo y le aplica las reglas de venta. null = no sirve. */
-function toLine(raw: unknown, index: Map<string, CatalogEntry>, notes: string[]): DraftLine | null {
+/** Comprueba que el item nombre algo real y con sentido. null = no sirve. */
+function readItem(raw: unknown, index: Map<string, CatalogEntry>) {
   if (!isRecord(raw)) return null;
   const entry = index.get(asText(raw.producto));
-  if (!entry) return null;
-  const mode = getMode(entry.item, raw.modo as ModeKey);
+  const mode = raw.modo;
   const qty = raw.cantidad;
-  if (!mode || typeof qty !== "number" || !Number.isFinite(qty) || qty <= 0) return null;
+  if (!entry || (mode !== "kilo" && mode !== "unidad")) return null;
+  if (typeof qty !== "number" || !Number.isFinite(qty) || qty <= 0) return null;
   if (qty > spec.limitesDeLaPagina.cantidadMaximaPorProducto) return null;
+  const preparacion = asText(raw.preparacion) || DEFAULT_OPTION;
+  if (!getOptions(entry.item).includes(preparacion)) return null;
+  return { ...entry, mode: mode as ModeKey, qty, preparacion };
+}
 
-  const requested = asText(raw.preparacion) || DEFAULT_OPTION;
-  if (!getOptions(entry.item).includes(requested)) return null;
-
-  const line: DraftLine = {
-    catKey: entry.catKey,
-    item: entry.item,
-    mode: mode.key,
-    qty: Math.max(mode.minQty, Math.ceil(qty - 1e-9)),
-    preparacion: requested,
-  };
-  if (line.qty !== qty) notes.push(`${entry.item.name}: anoté ${amountText(line)} (cantidades enteras y mínimo de compra).`);
+/** Aplica las reglas de venta a un item ya leído. null = ese corte no se vende así. */
+function toLine(read: NonNullable<ReturnType<typeof readItem>>, notes: string[]): DraftLine | null {
+  const { catKey, item, preparacion } = read;
+  let mode = getMode(item, read.mode);
+  let qty = read.qty;
+  // Kilos de un corte que solo va por pieza: se pasa a piezas.
+  const piece = getMode(item, "unidad");
+  if (!mode && read.mode === "kilo" && piece) {
+    mode = piece;
+    qty = Math.max(1, Math.round(qty / piece.pesoAproxKg!));
+  }
+  if (!mode) return null;
+  const line: DraftLine = { catKey, item, mode: mode.key, qty: Math.max(1, Math.ceil(qty - 1e-9)), preparacion };
+  if (line.qty !== read.qty || line.mode !== read.mode) notes.push(`${item.name}: anoté ${amountText(line)}.`);
   return line;
 }
 
@@ -139,6 +146,8 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
   const index = catalogIndex(products);
   const notes: string[] = [];
   let rejected = false;
+  let tooSmall = false;
+  const questions: Question[] = [];
   let next = draft.map((l) => ({ ...l }));
 
   // Fuera de tema o confirmación: el pedido no se toca, diga lo que diga el resto.
@@ -156,12 +165,26 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
       );
       continue;
     }
-    const line = toLine(rawItem, index, notes);
+    const read = readItem(rawItem, index);
+    const replacing = isRecord(rawItem) && rawItem.accion === "reemplazar";
+    if (read) {
+      // Mínimos: se verifican contra el catálogo. Sumar a algo ya anotado por kilo sí vale.
+      const alreadyByKilo = !replacing && next.some((l) => l.item === read.item && l.mode === "kilo");
+      const question = alreadyByKilo
+        ? null
+        : belowMinimum(read.catKey, read.item, read.mode, read.qty, read.preparacion);
+      if (question) {
+        tooSmall = true;
+        questions.push({ ...question, choices: question.choices.map((c) => ({ ...c, replace: replacing })) });
+        continue;
+      }
+    }
+    const line = read && toLine(read, notes);
     if (!line) {
       rejected = true;
       continue;
     }
-    if ((rawItem as Record<string, unknown>).accion === "reemplazar") {
+    if (replacing) {
       next = [...next.filter((l) => l.item !== line.item), line];
     } else {
       const existing = next.find((l) => sameLine(l, line));
@@ -170,11 +193,11 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
     }
   }
 
-  const questions: Question[] = [];
   for (const q of editable ? asArray(raw.dudas) : []) {
     if (!isRecord(q)) continue;
     const choices = asArray(q.opciones).flatMap((o) => {
-      const line = toLine(o, index, []);
+      const read = readItem(o, index);
+      const line = read && toLine(read, []);
       return line ? [{ label: `${line.item.name} · ${amountText(line)}`, line }] : [];
     });
     if (choices.length) questions.push({ text: asText(q.pregunta) || "¿Cuál de estos querés?", choices });
@@ -189,7 +212,12 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
 
   return {
     intent,
-    reply: unsafe || rejected ? spec.limitesDeLaPagina.respuestaSegura : reply,
+    reply:
+      unsafe || rejected
+        ? spec.limitesDeLaPagina.respuestaSegura
+        : tooSmall
+          ? spec.limitesDeLaPagina.respuestaBajoMinimo
+          : reply,
     draft: next,
     questions,
     notes,

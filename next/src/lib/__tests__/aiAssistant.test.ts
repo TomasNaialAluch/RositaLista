@@ -73,8 +73,10 @@ describe("asistente.json", () => {
       for (const id of r.mostrarPrecios as string[]) expect(index.has(id)).toBe(true);
       // Un ejemplo que la propia página rechazaría le enseñaría mal a la IA.
       const turn = readAssistantResponse(r, [], products)!;
-      expect(turn.reply).toBe(r.respuesta);
-      expect(turn.questions).toHaveLength(r.dudas.length);
+      // El ejemplo bajo mínimo es el único donde la página agrega su propia pregunta.
+      const small = example.mensaje === "quiero 1 kilo vacio";
+      expect(turn.reply).toBe(small ? spec.limitesDeLaPagina.respuestaBajoMinimo : r.respuesta);
+      expect(turn.questions).toHaveLength(r.dudas.length + (small ? 1 : 0));
     }
   });
   it("las instrucciones incluyen el catálogo y ningún precio", () => {
@@ -106,10 +108,29 @@ describe("control de la respuesta de la IA", () => {
     expect(short(turn.draft)).toEqual(["Vacío|kilo|4", "Provoleta|unidad|2"]);
     expect(draft[0].qty).toBe(3); // no modifica el original
   });
-  it("aplica mínimo y cantidades enteras", () => {
-    const turn = readAssistantResponse(answer({ items: [add("pechito-de-cerdo", "kilo", 1.5)] }), [], products)!;
-    expect(turn.draft[0].qty).toBe(3);
-    expect(turn.notes).toHaveLength(1);
+  it("verifica el mínimo contra el catálogo aunque la IA lo haya anotado", () => {
+    const turn = readAssistantResponse(answer({ items: [add("vacio", "kilo", 1)] }), [], products)!;
+    expect(turn.draft).toEqual([]);
+    expect(turn.questions[0].text).toContain("mínimo es 3 kg");
+    expect(turn.reply).toBe(spec.limitesDeLaPagina.respuestaBajoMinimo);
+  });
+  it("cambiar a menos del mínimo conserva lo anterior y la opción lo reemplaza", () => {
+    const turn = readAssistantResponse(
+      answer({ items: [add("vacio", "kilo", 1, "Sin manipular", "reemplazar")] }),
+      [line("vacio", "kilo", 4)],
+      products
+    )!;
+    expect(short(turn.draft)).toEqual(["Vacío|kilo|4"]);
+    expect(turn.questions[0].choices.every((c) => c.replace)).toBe(true);
+  });
+  it("redondea fracciones y pasa a piezas lo que solo va entero", () => {
+    const turn = readAssistantResponse(
+      answer({ items: [add("molleja", "kilo", 1.5), add("peceto", "kilo", 4)] }),
+      [],
+      products
+    )!;
+    expect(short(turn.draft)).toEqual(["Molleja|kilo|2", "Peceto|unidad|2"]);
+    expect(turn.notes).toHaveLength(2);
   });
   it("descarta lo inventado o imposible y no repite la respuesta de la IA", () => {
     const turn = readAssistantResponse(
@@ -117,7 +138,7 @@ describe("control de la respuesta de la IA", () => {
         respuesta: "Anoté tu salmón.",
         items: [
           add("salmon", "kilo", 2),
-          add("peceto", "kilo", 2),
+          add("peceto", "docena", 2),
           add("vacio", "kilo", 5000),
           add("vacio", "kilo", -1),
           add("vacio", "kilo", 3, "Ahumado"),

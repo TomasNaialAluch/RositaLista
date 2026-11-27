@@ -5,6 +5,7 @@ import { getAllEntries, getConfig } from "@/lib/cartStore";
 import { openCart } from "@/lib/cartUi";
 import { addDraftToCart, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
 import { parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
+import { DEFAULT_OPTION } from "@/lib/preparation";
 import { money } from "@/lib/pricing";
 import { normalize } from "@/lib/search";
 import type { Products } from "@/lib/types";
@@ -96,7 +97,17 @@ export function ChatAssistant({
       return;
     }
 
-    const result = parseOrder(text, products);
+    let result = parseOrder(text, products, draft);
+    // "3 kilos" o "la pieza" sueltos contestan la única pregunta pendiente sobre un corte.
+    if (!result.lines.length && !result.questions.length && questions.length === 1) {
+      const options = questions[0].choices.map((c) => c.line);
+      const sameProduct = options.every((l) => l.item === options[0].item);
+      if (sameProduct && /\d|\b(kilos?|kg|pieza|entero|entera|un|una|dos|tres|cuatro|cinco|seis)\b/.test(plain)) {
+        const prep = options[0].preparacion === DEFAULT_OPTION ? "" : ` ${options[0].preparacion}`;
+        const retry = parseOrder(`${text} de ${options[0].item.name}${prep}`, products, draft);
+        if (retry.lines.length || retry.questions.length) result = retry;
+      }
+    }
     const replies: string[] = [...result.notes];
     if (result.unknown.length) {
       replies.push(`No entendí o no tenemos: ${result.unknown.map((u) => `“${u}”`).join(", ")}.`);
@@ -120,9 +131,10 @@ export function ChatAssistant({
   }
 
   function answer(question: PendingQuestion, choice: Choice) {
-    setDraft((d) => mergeLines(d, [choice.line]));
+    setDraft((d) => mergeLines(choice.replace ? d.filter((l) => l.item !== choice.line.item) : d, [choice.line]));
     setQuestions((qs) => qs.filter((q) => q.id !== question.id));
-    say(msg("user", choice.label));
+    // La pregunta queda en la conversación junto con la respuesta elegida.
+    say(msg("bot", question.text), msg("user", choice.label));
   }
 
   const totals = draftTotals(draft);

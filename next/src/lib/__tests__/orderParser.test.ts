@@ -47,17 +47,34 @@ describe("parseOrder: pedidos claros", () => {
 });
 
 describe("parseOrder: reglas de venta", () => {
-  it("respeta el mínimo y lo avisa", () => {
-    const r = parse("1 kg de pechito de cerdo");
-    expect(r.lines[0].qty).toBe(3);
-    expect(r.notes[0]).toContain("mínimo es 3 kg");
+  const plainSpaces = (s: string) => s.replace(/[^\S\n]/g, " ");
+  it("1 kilo de vacío: no se anota, explica el mínimo y cómo cambia el precio", () => {
+    for (const text of ["quiero 1 kilo vacio", "un kilo de vacío", "1 de vacío"]) {
+      const r = parse(text);
+      expect(r.lines, text).toEqual([]);
+      const explanation = plainSpaces(r.questions[0].text);
+      expect(explanation).toContain("mínimo es 3 kg a $ 23.000 / kg: $ 69.000");
+      expect(explanation).toContain("~5 kg a $ 19.300 / kg: unos $ 96.500");
+      expect(explanation).toContain("$ 3.700 menos");
+      expect(r.questions[0].choices.map((c) => [c.line.mode, c.line.qty])).toEqual([["kilo", 3], ["unidad", 1]]);
+    }
   });
-  it("las fracciones suben al entero y se avisa", () => {
-    const medio = parse("medio kilo de molleja");
-    expect(medio.lines[0].qty).toBe(1);
-    expect(medio.notes[0]).toContain("enteras");
-    expect(parse("un kilo y medio de molleja").lines[0].qty).toBe(2);
-    expect(parse("700 gramos de molleja").lines[0].qty).toBe(1);
+  it("menos del mínimo de 1 kg o de una pieza también se explica", () => {
+    expect(parse("medio kilo de molleja").questions[0].text).toContain("mínimo es 1 kg");
+    expect(parse("700 gramos de molleja").lines).toEqual([]);
+    const peceto = parse("1 kg de peceto para milanesa");
+    expect(peceto.lines).toEqual([]);
+    expect(peceto.questions[0].text).toContain("solo por pieza");
+    expect(peceto.questions[0].choices[0].line).toMatchObject({ mode: "unidad", qty: 1, preparacion: "Para milanesa" });
+  });
+  it("sumar a lo ya anotado no rompe el mínimo", () => {
+    const draft = parse("3 kg de vacío").lines;
+    expect(parseOrder("sumale 1 kilo de vacío", products, draft).lines[0].qty).toBe(1);
+  });
+  it("las fracciones por encima del mínimo suben al entero y se avisa", () => {
+    const r = parse("un kilo y medio de molleja");
+    expect(r.lines[0].qty).toBe(2);
+    expect(r.notes[0]).toContain("enteras");
   });
   it("kilos de un corte que va por pieza", () => {
     const r = parse("4 kg de peceto");

@@ -20,6 +20,7 @@
       "Con \"kilos\" o \"gramos\" la forma de venta es kilo. Con \"pieza\", \"entero\", \"unidad\" o \"un vacío\" es unidad. Los chorizos, morcillas y salchichas contados (\"6 chorizos\") son unidades.",
       "Si el cliente se corrige dentro del mismo mensaje (\"2 de nalga, no, mejor 3\"), vale lo último.",
       "Si algo admite más de una lectura (qué chorizo, kilos o piezas, falta la cantidad), no elijas: agregá una duda con las opciones posibles. Lo que sí está claro va igual en items, así no se pierde.",
+      "Pasá la cantidad y la forma de venta tal como las pidió el cliente, aunque estén por debajo del mínimo del catálogo (por ejemplo 1 kg de un corte con mínimo 3, o kilos de un corte que va por pieza). La página verifica el mínimo, explica los precios y ofrece las alternativas; no lo corrijas ni lo conviertas en duda.",
       "Si piden para una cantidad de personas sin decir cortes, no armes el pedido por tu cuenta: preguntá qué cortes quieren y mencioná que la página tiene la opción Calcular asado.",
       "Para cambios sobre el pedido actual usá accion quitar (sacar un producto) o reemplazar (la cantidad nueva sustituye a la anterior). Usá agregar solo para sumar."
     ],
@@ -96,9 +97,21 @@
     "cantidadMaximaPorProducto": 100,
     "largoMaximoRespuesta": 300,
     "largoMaximoMensajeCliente": 1000,
-    "respuestaSegura": "Revisá el pedido que quedó anotado. Si falta algo, escribímelo de nuevo."
+    "respuestaSegura": "Revisá el pedido que quedó anotado. Si falta algo, escribímelo de nuevo.",
+    "respuestaBajoMinimo": "Mirá cómo se vende ese corte y elegí la opción que prefieras."
   },
   "ejemplos": [
+    {
+      "mensaje": "quiero 1 kilo vacio",
+      "respuesta": {
+        "intencion": "pedido",
+        "respuesta": "Reviso cómo se vende ese corte.",
+        "items": [{ "accion": "agregar", "producto": "vacio", "modo": "kilo", "cantidad": 1, "preparacion": "Sin manipular" }],
+        "dudas": [],
+        "noDisponibles": [],
+        "mostrarPrecios": []
+      }
+    },
     {
       "mensaje": "hola che mandame 3 kilos de bacio dos peseto pa milanesa 6 chorizos y algo de achura",
       "respuesta": {

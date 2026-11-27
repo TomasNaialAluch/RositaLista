@@ -1,6 +1,7 @@
 // Interpreta un pedido escrito en lenguaje natural ("3 kilos de vacío y 2 provoletas").
 // Son reglas fijas, sin servidor ni IA: lo que no se entiende se pregunta, nunca se adivina el producto.
 import { getSaleModes, money } from "./pricing";
+import { amountText, belowMinimum } from "./saleRules";
 import { DEFAULT_OPTION } from "./preparation";
 import { normalize } from "./search";
 import type { ModeKey, Product, Products, SaleMode } from "./types";
@@ -15,6 +16,8 @@ export interface DraftLine {
 export interface Choice {
   label: string;
   line: DraftLine;
+  /** Elegirla cambia lo que ya había de ese producto, en vez de sumarse. */
+  replace?: boolean;
 }
 export interface Question {
   text: string;
@@ -238,10 +241,7 @@ function readAmount(words: string[], match: Match): Amount {
   return { value: null, unit, article: false };
 }
 
-export function amountText(line: DraftLine): string {
-  if (line.mode === "kilo") return `${line.qty} kg`;
-  return `${line.qty} ${line.qty === 1 ? "unidad" : "unidades"}`;
-}
+export { amountText };
 
 /** Arma la línea respetando las reglas de la página: cantidades enteras y mínimo de compra. */
 function fit(ref: Ref, mode: SaleMode, qty: number, preparacion: string, notes: string[]): DraftLine {
@@ -254,7 +254,7 @@ function fit(ref: Ref, mode: SaleMode, qty: number, preparacion: string, notes: 
   return line;
 }
 
-function resolve(ref: Ref, amount: Amount, words: string[], out: ParsedOrder) {
+function resolve(ref: Ref, amount: Amount, words: string[], out: ParsedOrder, current: DraftLine[]) {
   const modes = getSaleModes(ref.item);
   const kilo = modes.find((m) => m.key === "kilo");
   const unidad = modes.find((m) => m.key === "unidad");
@@ -272,8 +272,17 @@ function resolve(ref: Ref, amount: Amount, words: string[], out: ParsedOrder) {
 
   if (value !== null && value <= 0) return;
 
+  // Sumar a algo que ya está anotado por kilo no rompe el mínimo.
+  const alreadyByKilo = current.some((l) => l.item === ref.item && l.mode === "kilo");
+  const refuse = (kg: number) => {
+    const question = alreadyByKilo ? null : belowMinimum(ref.catKey, ref.item, "kilo", kg, prep);
+    if (question) out.questions.push(question);
+    return !!question;
+  };
+
   if (unit === "kilo" && value !== null) {
-    if (kilo) out.lines.push(fit(ref, kilo, value, prep, out.notes));
+    if (refuse(value)) return;
+    if (kilo) out.lines.push(fit(ref, alreadyByKilo ? { ...kilo, minQty: 1 } : kilo, value, prep, out.notes));
     else if (unidad) {
       const line = fit(ref, unidad, Math.max(1, Math.round(value / unidad.pesoAproxKg!)), prep, out.notes);
       out.lines.push(line);
@@ -287,8 +296,9 @@ function resolve(ref: Ref, amount: Amount, words: string[], out: ParsedOrder) {
     if (unidad && (unit === "unidad" || !kilo || amount.article || smallPiece)) {
       out.lines.push(fit(ref, unidad, value, prep, out.notes));
     } else if (kilo && !unidad && unit !== "unidad" && !amount.article) {
-      out.lines.push(fit(ref, kilo, value, prep, out.notes));
+      if (!refuse(value)) out.lines.push(fit(ref, alreadyByKilo ? { ...kilo, minQty: 1 } : kilo, value, prep, out.notes));
     } else if (kilo && unidad) {
+      if (value < kilo.minQty && refuse(value)) return;
       const n = Math.ceil(value);
       ask(`${ref.item.name}: ¿${value} kilos o ${n} ${n === 1 ? "pieza" : "piezas"}?`, [
         choice(kilo, Math.max(kilo.minQty, n)),
@@ -310,7 +320,8 @@ function resolve(ref: Ref, amount: Amount, words: string[], out: ParsedOrder) {
   ask(`¿Cuánto querés de ${ref.item.name}? Elegí o escribilo (ej: “2 kg de ${ref.item.name.toLowerCase()}”).`, choices);
 }
 
-export function parseOrder(text: string, products: Products): ParsedOrder {
+/** `current` es lo ya anotado en el chat: sirve para saber si una cantidad chica es una suma válida. */
+export function parseOrder(text: string, products: Products, current: DraftLine[] = []): ParsedOrder {
   const out: ParsedOrder = { lines: [], questions: [], notes: [], unknown: [] };
   const index = buildIndex(products);
 
@@ -323,14 +334,14 @@ export function parseOrder(text: string, products: Products): ParsedOrder {
     }
     const amount = readAmount(words, match);
     if (match.refs.length === 1) {
-      resolve(match.refs[0], amount, words, out);
+      resolve(match.refs[0], amount, words, out, current);
       continue;
     }
     // Nombre ambiguo ("chorizo"): se pregunta cuál, ya con la cantidad pedida.
     const choices: Choice[] = [];
     for (const ref of match.refs) {
       const attempt: ParsedOrder = { lines: [], questions: [], notes: [], unknown: [] };
-      resolve(ref, amount, words, attempt);
+      resolve(ref, amount, words, attempt, current);
       const line = attempt.lines[0] ?? attempt.questions[0]?.choices[0]?.line;
       if (line) choices.push({ label: `${ref.item.name} · ${amountText(line)}`, line });
     }
