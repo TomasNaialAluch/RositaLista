@@ -17,6 +17,7 @@ import "@/styles/components/nav/nav.css";
 import "@/styles/components/nav/orbe.css";
 import "@/styles/components/chat/chat.css";
 import "@/styles/components/account/account.css";
+import "@/styles/temas/temas.css";
 
 export const metadata: Metadata = {
   title: "Rosita Carnicería Premium - Lista de Precios",
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=Archivo:wght@400;500;600;700;800&family=Bitter:wght@600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Karla:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap"
           rel="stylesheet"
         />
       </head>

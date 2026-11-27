@@ -20,6 +20,7 @@ import { CollapseToggle } from "./chrome/CollapseToggle";
 import { Footer } from "./chrome/Footer";
 import { Header } from "./chrome/Header";
 import { Intro } from "./chrome/Intro";
+import { StyleSwitcher } from "./chrome/StyleSwitcher";
 import { ViewToggle, type View } from "./chrome/ViewToggle";
 
 const ASADO_ORDER: Record<string, string[]> = asadoOrder;
@@ -81,6 +82,7 @@ export function Shell({ config, products }: { config: Config; products: Products
 
   return (
     <>
+      <StyleSwitcher />
       <Header />
       <main>
         <Intro onOpenChat={() => setChatStep("chat")} />
