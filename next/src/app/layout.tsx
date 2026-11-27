@@ -17,7 +17,9 @@ import "@/styles/components/nav/nav.css";
 import "@/styles/components/nav/orbe.css";
 import "@/styles/components/chat/chat.css";
 import "@/styles/components/account/account.css";
+import "@/styles/components/chat/fab.css";
 import "@/styles/temas/temas.css";
+import "@/styles/temas/chat-rosa.css";
 
 export const metadata: Metadata = {
   title: "Rosita Carnicería Premium - Lista de Precios",

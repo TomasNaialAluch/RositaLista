@@ -160,4 +160,7 @@ with open("public/rosa-contorno.svg", "w", encoding="utf-8", newline="\n") as ou
 # La rosa completa en blanco suave: marca de agua sobre fondos de color.
 with open("public/rosa-marca.svg", "w", encoding="utf-8", newline="\n") as out:
     out.write(svg.replace(f'fill="{COLOR}"', 'fill="#ffffff" fill-opacity="0.5"'))
+# El contorno muy tenue, para fondos claros donde va texto encima.
+with open("public/rosa-sombra.svg", "w", encoding="utf-8", newline="\n") as out:
+    out.write(shape.replace(f'fill="{COLOR}"', f'fill="{COLOR}" fill-opacity="0.08"').replace(' preserveAspectRatio="none"', ""))
 print(box, "contornos:", len(outline), "puntos:", sum(map(len, outline)), "bytes:", len(svg))

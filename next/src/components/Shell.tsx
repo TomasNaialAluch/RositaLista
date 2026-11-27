@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import asadoOrder from "@/data/asadoOrder.json";
 import { applyAsadoOrder, reorderForAsado } from "@/lib/asado";
 import { setupAccounts } from "@/lib/account/setup";
+import { useEstilo } from "@/lib/estilo";
 import { initCart } from "@/lib/cartStore";
 import { startPersisting } from "@/lib/persist";
 import { filterCategory } from "@/lib/search";
@@ -13,6 +14,7 @@ import { AsadoButton, AsadoChips, AsadoOverlays } from "./asado/AsadoUi";
 import { useAsado } from "./asado/useAsado";
 import { Cart } from "./cart/Cart";
 import { ChatAssistant, type ChatStep } from "./chat/ChatAssistant";
+import { ChatFab } from "./chat/ChatFab";
 import { CategorySection } from "./catalog/CategorySection";
 import { SearchBar } from "./catalog/SearchBar";
 import { Orbe } from "./nav/Orbe";
@@ -37,6 +39,9 @@ export function Shell({ config, products }: { config: Config; products: Products
   const [rawQuery, setRawQuery] = useState("");
   // Las animaciones de entrada solo aplican a lo que aparece por la búsqueda, no a la carga inicial.
   const [searched, setSearched] = useState(false);
+
+  const estilo = useEstilo();
+  const withFab = estilo === "a" || estilo === "e";
 
   // El popup de bienvenida aparece al entrar (en el cliente: el HTML estático sale sin él).
   const [chatStep, setChatStep] = useState<ChatStep>("closed");
@@ -125,6 +130,7 @@ export function Shell({ config, products }: { config: Config; products: Products
       <Cart />
       <Orbe categories={products} onSelectCategory={goToCategory} />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
+      {withFab && chatStep === "closed" && <ChatFab onClick={() => setChatStep("chat")} />}
       <ChatAssistant products={products} step={chatStep} onStep={setChatStep} />
       <AccountSheet products={products} />
     </>
