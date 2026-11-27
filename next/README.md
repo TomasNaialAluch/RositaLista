@@ -46,6 +46,10 @@ Plan gratis: Google usa lo que se escribe para mejorar sus productos y puede rev
 chat no se le mandan datos personales (nombre y dirección van solo en el checkout). Condiciones:
 https://ai.google.dev/gemini-api/terms#unpaid-services
 
+Topes de uso (en `src/data/limitesChat.json`): consultas por pedido, seguidas sin avanzar, fuera de tema y por
+día en cada navegador. Al llegar a uno, el chat deja de consultar a la IA y solo anota cortes y cantidades. Es un
+freno en la página, no del servidor.
+
 Para activarlo en el proyecto `rosita-lista`:
 
 1. Consola → AI Services → AI Logic → "Get started" → **Gemini Developer API**.

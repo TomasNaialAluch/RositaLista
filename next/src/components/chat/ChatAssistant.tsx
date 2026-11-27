@@ -8,6 +8,7 @@ import { askAssistant, assistantEnabled, loadAssistant, turnText, type PastTurn 
 import type { AssistantTurn } from "@/lib/aiAssistant";
 import { toSavedItem } from "@/lib/account/data";
 import { getAllEntries, getConfig } from "@/lib/cartStore";
+import { countToday, isClosed, MESSAGES, NO_USAGE, register, shouldNudge, usedToday } from "@/lib/chatBudget";
 import { openCart } from "@/lib/cartUi";
 import { addDraftToCart, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
 import { parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
@@ -58,6 +59,7 @@ export function ChatAssistant({
   const account = useAccount();
   const [thinking, setThinking] = useState(false);
   const past = useRef<PastTurn[]>([]);
+  const usage = useRef(NO_USAGE);
   const nextId = useRef(1);
   const panelRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -94,12 +96,19 @@ export function ChatAssistant({
     setWantsMore(false);
     memory.current = {};
     past.current = [];
+    usage.current = NO_USAGE;
     onStep("closed");
     openCart();
   }
 
+  /** El pedido avanzó: la racha de consultas sin avanzar empieza de nuevo. */
+  const progressed = () => {
+    usage.current = { ...usage.current, stalled: 0 };
+  };
+
   /** Agrega al borrador lo que el cliente aceptó. */
   function add(lines: DraftLine[]) {
+    progressed();
     setDraft((d) => mergeLines(d, lines));
     setWantsMore(false);
   }
@@ -114,7 +123,7 @@ export function ChatAssistant({
 
   function declineProposal(said: string) {
     // La receta se puede guardar aunque no lleve la carne ahora.
-    setOffer({ replies: STARTERS, recipe: offer?.recipe });
+    setOffer({ replies: onlyOrders() ? undefined : STARTERS, recipe: offer?.recipe });
     say(msg("user", said), msg("bot", "Dale, no lo agrego. ¿Qué más preparamos?"));
   }
 
@@ -127,9 +136,10 @@ export function ChatAssistant({
 
   function askMore(said: string) {
     setWantsMore(true);
+    const closed = assistantEnabled() && isClosed(usage.current, usedToday());
     setOffer({
       extras: suggestExtras(products, draft, memory.current.people),
-      replies: ["Es para un asado", "Es para una comida", "Quiero una receta"],
+      replies: closed ? undefined : ["Es para un asado", "Es para una comida", "Quiero una receta"],
     });
     say(
       msg("user", said),
@@ -157,17 +167,30 @@ export function ChatAssistant({
     const proposal = turn.proposal.length ? turn.proposal : undefined;
     setOffer(proposal || recipe ? { proposal, recipe: recipe ?? undefined } : null);
     setWantsMore(false);
-    say(msg("bot", answerText));
+
+    const summary = (lines: DraftLine[]) => lines.map((l) => `${lineKey(l)}:${l.qty}`).join();
+    usage.current = register(usage.current, {
+      progress: turn.questions.length > 0 || summary(turn.draft) !== summary(draft),
+      offTopic: turn.intent === "fuera_de_tema",
+    });
+    const limit = isClosed(usage.current, usedToday())
+      ? turn.draft.length ? MESSAGES.cierreConPedido : MESSAGES.cierre
+      : shouldNudge(usage.current) ? MESSAGES.aviso : null;
+    say(msg("bot", answerText), ...(limit ? [msg("bot", limit)] : []));
   }
 
   async function askAI(text: string) {
     say(msg("user", text));
     setThinking(true);
+    countToday();
     const turn = await askAssistant(loadAssistant(products), text, draft, past.current, products);
     setThinking(false);
     if (turn) applyTurn(text, turn);
     else sendWithRules(text, false);
   }
+
+  /** Con la IA en su tope, el chat solo anota cortes y cantidades. */
+  const onlyOrders = () => assistantEnabled() && isClosed(usage.current, usedToday());
 
   function send(raw: string) {
     const text = raw.trim();
@@ -199,7 +222,7 @@ export function ChatAssistant({
       return;
     }
 
-    if (assistantEnabled()) void askAI(text);
+    if (assistantEnabled() && !onlyOrders()) void askAI(text);
     else sendWithRules(text, true);
   }
 
@@ -208,7 +231,7 @@ export function ChatAssistant({
     const plain = normalize(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
     const user = echo ? [msg("user", text)] : [];
     // Consultas al carnicero: cuánto llevar, recetas, ideas.
-    const advice = advise(text, products, memory.current, draft);
+    const advice = onlyOrders() ? null : advise(text, products, memory.current, draft);
     if (advice) {
       const { text: answerText, memory: remembered, ...offered } = advice;
       memory.current = remembered;
@@ -230,12 +253,22 @@ export function ChatAssistant({
       }
     }
     const replies: string[] = [...result.notes];
-    if (result.unknown.length) {
+    if (result.unknown.length && !onlyOrders()) {
       replies.push(`No entendí o no tenemos: ${result.unknown.map((u) => `“${u}”`).join(", ")}.`);
     }
-    if (!result.lines.length && !result.questions.length && !result.unknown.length) {
-      replies.push("Decime qué cortes querés y cuánto, preguntame cuánta carne llevar o pedime una receta.");
+    // Con la IA cerrada, lo que no es un pedido recibe siempre la misma respuesta.
+    if (!result.lines.length && !result.questions.length && (onlyOrders() || !result.unknown.length)) {
+      replies.push(
+        onlyOrders()
+          ? draft.length ? MESSAGES.cierreConPedido : MESSAGES.cierre
+          : "Decime qué cortes querés y cuánto, preguntame cuánta carne llevar o pedime una receta."
+      );
+      if (onlyOrders()) {
+        setOffer(null);
+        setWantsMore(false);
+      }
     }
+    if (result.lines.length || result.questions.length) progressed();
     if (result.lines.length) {
       setDraft((d) => mergeLines(d, result.lines));
       replies.push("¡Anotado!");
@@ -254,6 +287,7 @@ export function ChatAssistant({
   }
 
   function answer(question: PendingQuestion, choice: Choice) {
+    progressed();
     setDraft((d) => mergeLines(choice.replace ? d.filter((l) => l.item !== choice.line.item) : d, [choice.line]));
     setOffer(null);
     setWantsMore(false);

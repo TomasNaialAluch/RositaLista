@@ -1,0 +1,13 @@
+{
+  "descripcion": "Cuánto se puede usar la IA del chat. Se cuentan consultas a la IA; anotar o aceptar algo del pedido reinicia la cuenta de 'sin avanzar'. Al llegar a un máximo, el chat sigue anotando cortes y cantidades sin IA.",
+  "avisoSinAvanzar": 3,
+  "maximoSinAvanzar": 5,
+  "maximoPorPedido": 10,
+  "maximoFueraDeTema": 2,
+  "maximoPorDia": 25,
+  "mensajes": {
+    "aviso": "Para no hacerla larga, vayamos cerrando tu pedido: decime corte y cantidad, o confirmá lo que ya está anotado.",
+    "cierre": "Por ahora no puedo seguir con consultas. Decime solo corte y cantidad y te lo anoto, o elegí de la lista.",
+    "cierreConPedido": "Por ahora no puedo seguir con consultas. Confirmá tu pedido, o decime solo corte y cantidad si querés sumar algo."
+  }
+}
