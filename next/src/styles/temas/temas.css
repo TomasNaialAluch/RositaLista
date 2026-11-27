@@ -126,6 +126,44 @@ html[data-estilo="a"] :is(.rc-meta, .rc-price-alt) { display: block; overflow: v
 html[data-estilo="a"] .rc-price { flex-shrink: 0; margin: 3px 0 0; font-size: clamp(0.95rem, 10.5cqw, 1.35rem); font-weight: 800; line-height: 1.2; white-space: nowrap; }
 html[data-estilo="a"] .rc-action { flex-shrink: 0; width: 90%; margin: 6px 0 0; }
 html[data-estilo="a"] .rc-add-btn { min-height: 44px; padding-inline: 4px; background: var(--verde); }
+/* En la tarjeta, agregar es la rosa del logo en sólido con un "+". El texto "+ Agregar" sigue en el
+   botón (para lectores de pantalla), solo que no se ve. */
+html[data-estilo="a"] .rc-card .rc-add-btn {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 70px;
+  height: 66px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 16px;
+  background: none;
+  font-size: 0;
+}
+html[data-estilo="a"] .rc-card .rc-add-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rosita-pink-dark);
+  -webkit-mask: url("/rosa-contorno.svg") center / 100% 100% no-repeat;
+  mask: url("/rosa-contorno.svg") center / 100% 100% no-repeat;
+  transition: background 0.15s ease;
+}
+html[data-estilo="a"] .rc-card .rc-add-btn::after {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1;
+}
+html[data-estilo="a"] .rc-card .rc-add-btn:hover { background: none; }
+html[data-estilo="a"] .rc-card .rc-add-btn:hover::before { background: #6f2038; }
 html[data-estilo="a"] .rc-stepper { background: var(--card-bg); }
 html[data-estilo="a"] .rc-qty { font-size: 0.78rem; white-space: nowrap; }
 html[data-estilo="a"] .rc-select-btn { min-height: 44px; padding-inline: 8px; }
