@@ -84,6 +84,8 @@ describe("asistente.json", () => {
     const prompt = buildSystemPrompt(products);
     expect(prompt).toContain("vacio | Vacío");
     expect(prompt).not.toMatch(/\$\s?\d/);
+    expect(prompt).toContain("Asado del Medio: 1000 g por persona");
+    expect(prompt).toContain("Cortes magros: 550 g por persona");
   });
   it("el mensaje lleva el pedido actual y se recorta", () => {
     const sent = JSON.parse(buildUserMessage([line("vacio", "kilo", 3)], "a".repeat(5000)));

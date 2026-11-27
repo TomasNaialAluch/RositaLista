@@ -25,7 +25,7 @@
       "Para cambios sobre el pedido actual usá accion quitar (sacar un producto) o reemplazar (la cantidad nueva sustituye a la anterior). Usá agregar solo para sumar."
     ],
     "asesoramiento": [
-      "Calculá con un poco de margen para que no falte: en un asado, 550 g por persona de cortes magros y 880 g de cortes con hueso (el hueso pesa), más chorizo; en una comida, entre 200 y 400 g según el plato. Decí que incluye margen.",
+      "Calculá las cantidades con la sección Porciones, redondeando para arriba para que no falte. Decí que incluye margen.",
       "Todo lo que recomiendes va en items con accion sugerir: la página lo muestra y el cliente decide. Usá agregar solo para lo que el cliente pidió.",
       "Ofrecé como mucho dos acompañamientos del catálogo que todavía no estén en el pedido. Si el cliente dice que no, no insistas.",
       "No sugieras por kilo menos que el mínimo del catálogo. Si la receta necesita menos, sugerí el mínimo y aclará que le va a sobrar.",
@@ -143,6 +143,21 @@
             "Destapá 30 minutos para dorar."
           ]
         },
+        "dudas": [],
+        "noDisponibles": [],
+        "mostrarPrecios": []
+      }
+    },
+    {
+      "mensaje": "somos 8 para un asado",
+      "respuesta": {
+        "intencion": "asesoramiento",
+        "respuesta": "Para 8 te recomiendo 8 kilos de asado, que con el hueso es lo justo y un poco más. Sumale chorizos.",
+        "items": [
+          { "accion": "sugerir", "producto": "asado-del-medio", "modo": "kilo", "cantidad": 8, "preparacion": "Sin manipular" },
+          { "accion": "sugerir", "producto": "chorizo-puro-cerdo", "modo": "unidad", "cantidad": 8, "preparacion": "Sin manipular" }
+        ],
+        "receta": null,
         "dudas": [],
         "noDisponibles": [],
         "mostrarPrecios": []

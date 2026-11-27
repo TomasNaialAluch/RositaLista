@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import asesor from "@/data/asesor.json";
 import productsData from "@/data/products.json";
-import { advise, matchRecipes, readPeople, recipeAdvice, suggestExtras, type Memory } from "../advisor";
+import { advise, asadoPortion, matchRecipes, readPeople, recipeAdvice, suggestExtras, type Memory } from "../advisor";
 import type { DraftLine } from "../orderParser";
 import { getMode } from "../pricing";
 import { getOptions } from "../preparation";
@@ -43,7 +43,7 @@ describe("recetas", () => {
     const a = ask("pasame una receta de vacío a la parrilla para 2 personas")!;
     expect(short(a.proposal)).toEqual(["Vacío|kilo|3"]);
     expect(a.text).toContain("mínimo por kilo es 3 kg");
-    expect(a.text).toContain("rinde para unas 6");
+    expect(a.text).toContain("rinde para unas 5");
   });
   it("arroz con pollo: receta con la carne justa, pedida de distintas formas", () => {
     for (const text of ["quiero hacer un arroz con pollo", "arroz con pollo", "receta de arroz con pollo"]) {
@@ -85,12 +85,18 @@ describe("consejos de cantidad", () => {
   it("asado para 12: se reparte en dos cortes, con más peso el que tiene hueso", () => {
     const a = ask("somos 12 para un asado")!;
     expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|6", "Vacío|kilo|4"]);
-    expect(a.text).toContain("880 g de Asado del Medio y 550 g de Vacío");
+    expect(a.text).toContain("1 kg de Asado del Medio y 550 g de Vacío");
   });
   it("asado para 8: un corte con margen y extras, sin agregar nada solo", () => {
     const a = ask("somos 8 para un asado, cuanta carne llevo?")!;
     expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|8"]);
     expect(a.extras!.map((e) => `${e.line.item.name}|${e.line.qty}`)).toContain("Chorizo Puro Cerdo|8");
+  });
+  it("bases: asado 1 kg por persona, otros con hueso 880 g, magros 550 g", () => {
+    expect(asadoPortion("Asado del Medio", "Cortes con hueso")).toBe(1);
+    expect(asadoPortion("Ribs", "Cortes con hueso")).toBe(0.88);
+    expect(asadoPortion("Vacío", "Cortes magros")).toBe(0.55);
+    expect(short(ask("receta de asado a la parrilla para 5")!.proposal)).toEqual(["Asado del Medio|kilo|5"]);
   });
   it("asado para 3: un solo corte", () => {
     expect(short(ask("asado para 3 personas")!.proposal)).toEqual(["Asado del Medio|kilo|3"]);

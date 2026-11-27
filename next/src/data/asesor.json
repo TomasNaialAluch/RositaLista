@@ -1,8 +1,14 @@
 {
-  "descripcion": "Porciones y recetas que usa el chat. Los precios y mínimos salen de products.json.",
+  "descripcion": "Bases del carnicero: porciones y recetas. Las usan el chat y la IA. Los precios y mínimos salen de products.json.",
   "porciones": {
     "margen": 1.1,
     "personasPorDefecto": 4,
+    "asado": {
+      "criterio": "Gramos de carne cruda por persona, ya con el margen para que no falte. El hueso pesa, por eso esos cortes llevan más.",
+      "gramosCortesMagros": 550,
+      "gramosCortesConHueso": 880,
+      "gramosPorCorte": { "Asado del Medio": 1000 }
+    },
     "asadoRepartirDesdePersonas": 10,
     "asadoCortes": ["Asado del Medio", "Vacío"],
     "extrasAsado": [
@@ -70,7 +76,7 @@
       "nombre": "Vacío a la parrilla",
       "claves": ["vacio", "parrilla"],
       "producto": "Vacío",
-      "kgPorPersona": 0.5,
+      "porcionDeAsado": true,
       "ademas": "sal parrillera",
       "pasos": [
         "Salalo y ponelo con la grasa hacia abajo, a fuego medio-bajo.",
@@ -96,7 +102,7 @@
       "nombre": "Asado a la parrilla",
       "claves": ["asado", "tira", "parrilla"],
       "producto": "Asado del Medio",
-      "kgPorPersona": 0.8,
+      "porcionDeAsado": true,
       "ademas": "sal parrillera",
       "pasos": [
         "Poné el hueso hacia abajo, a fuego medio-bajo.",
@@ -202,7 +208,7 @@
       "nombre": "Pechito de cerdo a la parrilla",
       "claves": ["pechito", "cerdo", "parrilla"],
       "producto": "Pechito de Cerdo",
-      "kgPorPersona": 0.8,
+      "porcionDeAsado": true,
       "ademas": "limón y sal",
       "pasos": [
         "Salalo y ponelo con el hueso hacia abajo, a fuego medio-bajo.",

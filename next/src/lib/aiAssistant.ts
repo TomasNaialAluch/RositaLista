@@ -1,6 +1,7 @@
 // Une las reglas de ai/asistente.json con el catálogo, y controla lo que devuelve la IA antes de que
 // toque el pedido. No llama a ningún servicio: eso va en el servidor, que es el único que tiene la clave.
 import spec from "@/ai/asistente.json";
+import asesor from "@/data/asesor.json";
 import type { DraftLine, Question } from "./orderParser";
 import { getMode, getSaleModes } from "./pricing";
 import { DEFAULT_OPTION, getOptions } from "./preparation";
@@ -41,6 +42,28 @@ export function catalogText(products: Products): string {
     .join("\n");
 }
 
+/** Porciones y platos de data/asesor.json: la misma base que usa el chat sin IA. */
+export function portionsText(products: Products): string {
+  const { asado, margen, asadoRepartirDesdePersonas, asadoCortes, extrasAsado, personasPorDefecto } = asesor.porciones;
+  // Los acompañamientos se cuentan en unidades si el producto se vende suelto; si no, en kilos.
+  const index = catalogIndex(products);
+  const each = (n: number, name: string) => {
+    const unit = index.get(productId(name))?.item.venta.unidad ? "unidad" : "kg";
+    return `1 ${unit} de ${name} ${n === 1 ? "por persona" : `cada ${n} personas`}`;
+  };
+  return [
+    `Asado. ${asado.criterio}`,
+    ...Object.entries(asado.gramosPorCorte).map(([name, g]) => `- ${name}: ${g} g por persona`),
+    `- Otros cortes con hueso: ${asado.gramosCortesConHueso} g por persona`,
+    `- Cortes magros: ${asado.gramosCortesMagros} g por persona`,
+    `- Desde ${asadoRepartirDesdePersonas} personas, repartí entre ${asadoCortes.join(" y ")}, la mitad de la gente con cada uno.`,
+    `- Acompañamientos: ${extrasAsado.map((e) => each(e.personasPorUnidad, e.producto)).join("; ")}.`,
+    `Otros platos (kilos por persona; sumá un ${Math.round((margen - 1) * 100)} % de margen):`,
+    ...asesor.recetas.flatMap((r) => (r.kgPorPersona ? `- ${r.nombre}: ${r.producto}, ${r.kgPorPersona} kg` : [])),
+    `Si no dicen cuántos son, preguntalo; para una receta suelta calculá para ${personasPorDefecto}.`,
+  ].join("\n");
+}
+
 /** Instrucciones completas para la IA. Es texto estable (no lleva fecha ni datos del cliente). */
 export function buildSystemPrompt(products: Products): string {
   const { rol, limites, interpretacion, asesoramiento, estilo } = spec.instrucciones;
@@ -53,6 +76,7 @@ export function buildSystemPrompt(products: Products): string {
     `## Límites\n${list(limites)}`,
     `## Cómo interpretar los mensajes\n${list(interpretacion)}`,
     `## Asesoramiento y recetas\n${list(asesoramiento)}`,
+    `## Porciones\n${portionsText(products)}`,
     `## Estilo\n${list(estilo)}`,
     `## Entrada\n${spec.formatoEntrada.descripcion}`,
     `## Catálogo (id | nombre | categoría | formas de venta | preparaciones)\n${catalogText(products)}`,

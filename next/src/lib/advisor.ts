@@ -39,6 +39,14 @@ function find(products: Products, name: string) {
   return null;
 }
 
+/** Kilos por persona de un corte en un asado, según las bases de asesor.json. */
+export function asadoPortion(name: string, cut?: string): number {
+  const { gramosPorCorte, gramosCortesConHueso, gramosCortesMagros } = porciones.asado;
+  const own = (gramosPorCorte as Record<string, number>)[name];
+  return (own ?? (cut === "Cortes con hueso" ? gramosCortesConHueso : gramosCortesMagros)) / 1000;
+}
+
+const grams = (kg: number) => (kg >= 1 ? `${kg} kg` : `${Math.round(kg * 1000)} g`);
 const people = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 const lineText = (l: DraftLine) => `${amountText(l)} de ${l.item.name}`;
 const lineCost = (l: DraftLine) => l.qty * getMode(l.item, l.mode)!.unitPrice;
@@ -90,12 +98,11 @@ export function asadoPlan(products: Products, count: number): Advice {
   const cuts = count >= porciones.asadoRepartirDesdePersonas ? [main, second] : [main];
   const portions: string[] = [];
   const lines = cuts.flatMap((name) => {
-    // La porción depende del corte (`indiceAsado` de products.json, el mismo de "Calcular asado"):
-    // con hueso hace falta más que de un corte magro.
-    const perPerson = (find(products, name)?.item.indiceAsado ?? 0) * porciones.margen;
-    const sale = perPerson ? sellable(products, name, (count / cuts.length) * perPerson) : null;
+    // La porción depende del corte: con hueso hace falta más que de uno magro.
+    const perPerson = asadoPortion(name, find(products, name)?.item.cut);
+    const sale = sellable(products, name, (count / cuts.length) * perPerson);
     if (!sale) return [];
-    portions.push(`${Math.round(perPerson * 100) * 10} g de ${name}`);
+    portions.push(`${grams(perPerson)} de ${name}`);
     return [sale.line];
   });
   return {
@@ -113,9 +120,11 @@ export function asadoPlan(products: Products, count: number): Advice {
 
 export function recipeAdvice(products: Products, recipe: Recipe, count?: number): Advice {
   const diners = count ?? porciones.personasPorDefecto;
-  const needed = diners * recipe.kgPorPersona * porciones.margen;
+  // A la parrilla vale la porción de asado (ya con margen); el resto tiene la suya, más el margen.
+  const base = recipe.kgPorPersona ?? asadoPortion(recipe.producto, find(products, recipe.producto)?.item.cut);
+  const needed = diners * base * (recipe.porcionDeAsado ? 1 : porciones.margen);
   const sale = sellable(products, recipe.producto, needed, recipe.preparacion)!;
-  const yields = Math.floor(sale.kg / recipe.kgPorPersona);
+  const yields = Math.floor(sale.kg / base + 1e-9);
   const quantity = sale.minimum
     ? `Para ${people(diners)} te alcanzaba con menos, pero ${sale.minimum}: llevás ${lineText(sale.line)}, que rinde para unas ${yields}.`
     : `Para ${people(diners)}: ${lineText(sale.line)} (con un poco de margen).`;
