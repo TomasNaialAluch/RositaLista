@@ -1,19 +1,16 @@
-/* Tres propuestas de estética para comparar (se activan con ?estilo=…). Sin parámetro, la página
-   se ve como siempre. Cuando se elija una, sus reglas pasan a los estilos base y este archivo se va. */
+/* Propuestas de diseño para comparar (se activan con ?estilo=a|b|c|d). El concepto es Rosita: la
+   abuela y la rosa. Sin parámetro la página se ve como siempre. Cuando se elija una, sus reglas pasan
+   a los estilos base y este archivo se va. */
 
-/* ───────────── Común a las tres: variables aplicadas a cada pieza, y letra más grande ───────────── */
+/* ───────────── Común: las variables de cada diseño llegan a todas las piezas ───────────── */
 html[data-estilo] body,
-html[data-estilo] :is(button, input, textarea, .rc-name, .rc-meta, .rc-price, .rc-price-alt, .rc-qty, .rl-name, .rl-meta, .rl-price, .rl-price-alt, .rl-qty, .rc-modal-title) {
+html[data-estilo] :is(button, input, textarea, summary, .rc-name, .rc-meta, .rc-price, .rc-price-alt, .rc-qty, .rl-name, .rl-meta, .rl-price, .rl-price-alt, .rl-qty, .rc-modal-title) {
   font-family: var(--f-texto);
 }
-html[data-estilo] :is(h1, h2, h3, .category-title, .footer-about-title, .chat-title, .ca-modal-title) {
-  font-family: var(--f-titulo);
-}
-html[data-estilo] :is(.rc-card, .rl-row, .chat-summary, .account-card, .cart-ticket-chip) {
-  border-radius: var(--r-caja);
-}
+html[data-estilo] :is(h1, h2, h3, .category-title, .footer-about-title, .chat-title, .ca-modal-title) { font-family: var(--f-titulo); }
+html[data-estilo] :is(.rc-card, .rl-row, .chat-summary, .account-card, .cart-ticket-chip) { border-radius: var(--r-caja); }
 html[data-estilo] :is(.rc-modal, .rl-modal, .ca-modal, .cart-modal-content, .chat-panel, .account-panel, .footer-about-modal) {
-  border-radius: var(--r-caja) var(--r-caja) 0 0;
+  border-radius: var(--r-hoja) var(--r-hoja) 0 0;
   background: var(--card-bg);
 }
 html[data-estilo] :is(
@@ -30,130 +27,283 @@ html[data-estilo] :is(.rc-meta, .rl-meta) { font-size: 0.76rem; color: var(--tex
 html[data-estilo] :is(.rc-price, .rl-price) { font-size: 1.15rem; color: var(--precio); }
 html[data-estilo] :is(.rc-price-alt, .rl-price-alt) { font-size: 0.76rem; line-height: 1.35; color: var(--text-muted); }
 html[data-estilo] :is(.rc-add-btn, .rl-add-btn) { font-size: 0.9rem; min-height: 44px; }
-/* En la lista el detalle se lee completo, sin puntos suspensivos. */
 html[data-estilo] :is(.rl-meta, .rl-price-alt) { white-space: normal; overflow: visible; }
 html[data-estilo] .intro p { color: var(--text-muted); }
 html[data-estilo] .rn-bar { background: var(--card-bg); border: 1px solid var(--border); }
 html[data-estilo] .chat-log { background: var(--bg); }
+.hero p { margin: 0; }
 
-/* ───────────── 1 · Mostrador: lista de precios de carnicería clásica ───────────── */
-html[data-estilo="mostrador"] {
-  --f-titulo: "Fraunces", Georgia, serif;
-  --f-texto: "Source Sans 3", system-ui, sans-serif;
-  --rosita-pink: #7d1f2b;
-  --rosita-pink-dark: #661721;
-  --rosita-pink-light: #eee0d8;
-  --bg: #f7f2e9;
-  --card-bg: #fdfaf4;
-  --text: #1f1a17;
-  --text-muted: #5c5049;
-  --border: #cdbfae;
-  --precio: #661721;
-  --r-caja: 0px;
-  --r-boton: 2px;
-  --shadow: none;
+/* ───────────── A · Florería: la carnicería presentada como una casa de flores ───────────── */
+html[data-estilo="a"] {
+  --f-titulo: "Cormorant Garamond", Georgia, serif;
+  --f-texto: "Figtree", system-ui, sans-serif;
+  --rosita-pink: #a8415c;
+  --rosita-pink-dark: #8c2f4a;
+  --rosita-pink-light: #f6e1e5;
+  --bg: #fbf1ef;
+  --card-bg: #fffdfc;
+  --text: #2f2327;
+  --text-muted: #6d5a5f;
+  --border: #ecd3d8;
+  --precio: #8c2f4a;
+  --verde: #3f5a45;
+  --r-caja: 8px;
+  --r-hoja: 120px;
+  --r-boton: 999px;
 }
-/* Sin cajas: una fila por corte, separada por líneas, con el botón a la derecha. */
-html[data-estilo="mostrador"] .rc-grid { grid-template-columns: 1fr; gap: 0; }
-@media (min-width: 900px) {
-  html[data-estilo="mostrador"] .rc-grid { grid-template-columns: 1fr 1fr; column-gap: 32px; }
+html[data-estilo="a"] :is(.cart-modal-content, .chat-panel, .account-panel, .rc-modal, .rl-modal, .ca-modal, .footer-about-modal) { border-radius: 36px 36px 0 0; }
+html[data-estilo="a"] .site-header { padding-top: 64px; overflow: hidden; }
+html[data-estilo="a"] .site-header::before,
+html[data-estilo="a"] .site-header::after {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  background: var(--rosita-pink);
+  opacity: 0.16;
+  -webkit-mask: url("/rosa.svg") center / contain no-repeat;
+  mask: url("/rosa.svg") center / contain no-repeat;
+  pointer-events: none;
 }
-html[data-estilo="mostrador"] .rc-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 118px;
-  grid-auto-rows: min-content;
-  column-gap: 14px;
-  min-height: 0;
-  padding: 14px 0;
-  background: transparent;
-  border-bottom: 1px solid var(--border);
-  box-shadow: none;
-}
-html[data-estilo="mostrador"] .rc-card > p { grid-column: 1; }
-html[data-estilo="mostrador"] .rc-action { grid-column: 2; grid-row: 2 / span 4; align-self: center; margin: 0; }
-html[data-estilo="mostrador"] .rc-card .fav-btn { position: static; grid-column: 2; grid-row: 1; justify-self: end; height: 36px; }
-html[data-estilo="mostrador"] .rc-card--fav .rc-name { padding-right: 0; }
-html[data-estilo="mostrador"] .rc-name { font-family: var(--f-titulo); font-size: 1.15rem; font-weight: 600; }
-html[data-estilo="mostrador"] .rc-meta { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; }
-html[data-estilo="mostrador"] .rc-price-alt { margin-bottom: 0; }
-html[data-estilo="mostrador"] :is(.rc-add-btn, .rl-add-btn) { background: transparent; border: 1.5px solid var(--rosita-pink-dark); color: var(--rosita-pink-dark); }
-html[data-estilo="mostrador"] .category-title { text-transform: uppercase; letter-spacing: 0.12em; font-size: 1.2rem; }
-html[data-estilo="mostrador"] .intro h1 { font-weight: 600; font-style: italic; }
-
-/* ───────────── 2 · Moderna: blanco, letra firme y precios bien grandes ───────────── */
-html[data-estilo="moderna"] {
-  --f-titulo: "Archivo", system-ui, sans-serif;
-  --f-texto: "Archivo", system-ui, sans-serif;
-  --rosita-pink: #b8325a;
-  --rosita-pink-dark: #96213f;
-  --rosita-pink-light: #f4f4f5;
-  --bg: #ffffff;
-  --card-bg: #ffffff;
-  --text: #121214;
-  --text-muted: #52525b;
-  --border: #d4d4d8;
-  --precio: #121214;
-  --r-caja: 6px;
-  --r-boton: 6px;
-  --shadow: none;
-}
-html[data-estilo="moderna"] .intro { text-align: left; }
-html[data-estilo="moderna"] .intro h1 { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--text); }
-html[data-estilo="moderna"] .intro-chat-btn { width: 100%; background: var(--text); }
-html[data-estilo="moderna"] .category-title { font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
-html[data-estilo="moderna"] .rc-card { border: 1px solid var(--border); border-top: 3px solid var(--text); border-radius: 0 0 var(--r-caja) var(--r-caja); box-shadow: none; }
-html[data-estilo="moderna"] .rc-name { font-weight: 700; letter-spacing: -0.01em; }
-html[data-estilo="moderna"] :is(.rc-price, .rl-price) { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
-html[data-estilo="moderna"] :is(.rc-add-btn, .rl-add-btn) { background: var(--text); color: #fff; }
-
-/* ───────────── 3 · Etiqueta: papel de carnicería y etiquetas con las puntas cortadas ───────────── */
-html[data-estilo="etiqueta"] {
-  --f-titulo: "Bitter", Georgia, serif;
-  --f-texto: "Karla", system-ui, sans-serif;
-  --rosita-pink: #1f5c46;
-  --rosita-pink-dark: #174735;
-  --rosita-pink-light: #dfe9e0;
-  --bg: #e9dcc3;
-  --card-bg: #fffaf0;
-  --text: #2a2018;
-  --text-muted: #5d4d3c;
-  --border: #bfa980;
-  --precio: #174735;
-  --r-caja: 0px;
-  --r-boton: 4px;
-  --shadow: none;
-}
-html[data-estilo="etiqueta"] .rc-card {
+html[data-estilo="a"] .site-header::before { left: -70px; top: 30px; transform: rotate(-18deg); }
+html[data-estilo="a"] .site-header::after { right: -70px; top: 120px; transform: rotate(24deg); }
+html[data-estilo="a"] .intro h1 { font-size: 3rem; font-style: italic; font-weight: 600; line-height: 1; }
+html[data-estilo="a"] .intro-chat-btn { background: var(--verde); }
+html[data-estilo="a"] .category-title { font-size: 2rem; font-style: italic; font-weight: 700; }
+html[data-estilo="a"] .rc-grid { gap: 14px 12px; }
+/* Tarjetas en arco, como la vidriera de una florería. */
+html[data-estilo="a"] .rc-card {
+  align-items: center;
+  text-align: center;
+  padding: 0 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 50% 50% 18px 18px / 105px 105px 18px 18px;
   background: var(--card-bg);
-  box-shadow: none;
-  padding-top: 18px;
-  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
+  box-shadow: 0 10px 24px rgba(140, 47, 74, 0.08);
 }
-html[data-estilo="etiqueta"] .rc-name { font-family: var(--f-titulo); font-weight: 700; }
-html[data-estilo="etiqueta"] .rc-price { border-top: 2px dashed var(--border); padding-top: 8px; font-weight: 800; }
-html[data-estilo="etiqueta"] .rl-row { background: var(--card-bg); }
-html[data-estilo="etiqueta"] .category-title { color: var(--text); }
-html[data-estilo="etiqueta"] .category-section > :first-child { border-bottom: 2px dashed var(--border); }
-html[data-estilo="etiqueta"] .intro h1 { font-weight: 800; color: var(--text); }
+html[data-estilo="a"] .rc-card::before {
+  content: "";
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  margin: 16px 0 4px;
+  background: var(--rosita-pink);
+  -webkit-mask: url("/rosa.svg") center / contain no-repeat;
+  mask: url("/rosa.svg") center / contain no-repeat;
+}
+/* El corazón va centrado sobre el botón: en la punta del arco no hay lugar. */
+html[data-estilo="a"] .rc-card .fav-btn { position: static; order: 1; height: 38px; margin-top: auto; }
+html[data-estilo="a"] .rc-action { order: 2; }
+html[data-estilo="a"] .rc-card--fav .rc-name { padding: 0; }
+html[data-estilo="a"] .rc-name { font-family: var(--f-titulo); font-size: 1.4rem; font-weight: 700; line-height: 1.05; }
+html[data-estilo="a"] .rc-price-alt { padding: 0 14px; }
+html[data-estilo="a"] .rc-action { width: 100%; margin-top: 0; }
+html[data-estilo="a"] .rc-add-btn { background: var(--verde); }
+
+/* ───────────── B · Póster: afiche a dos tintas, letras enormes y precios que gritan ───────────── */
+html[data-estilo="b"] {
+  --f-titulo: "Anton", Impact, sans-serif;
+  --f-texto: "DM Sans", system-ui, sans-serif;
+  --rosita-pink: #c4122f;
+  --rosita-pink-dark: #a70e27;
+  --rosita-pink-light: #ffd3da;
+  --bg: #f6ead8;
+  --card-bg: #fff7ec;
+  --text: #1c0d10;
+  --text-muted: #4d3a3d;
+  --border: #1c0d10;
+  --precio: #1c0d10;
+  --r-caja: 0px;
+  --r-hoja: 0px;
+  --r-boton: 0px;
+}
+html[data-estilo="b"] .site-header { flex-direction: row; min-height: 64px; padding: 8px 16px; background: var(--text); }
+html[data-estilo="b"] .site-header .logo { width: 66px; filter: brightness(0) invert(1); }
+html[data-estilo="b"] .site-header .tagline { display: none; }
+html[data-estilo="b"] .account-button { border: 2px solid #fff; background: transparent; color: #fff; }
+.hero-b { position: relative; overflow: hidden; padding: 28px 18px 22px; background: #c4122f; color: #fff7ec; border-bottom: 4px solid #1c0d10; }
+.hero-b .hero-rose {
+  position: absolute;
+  right: -60px;
+  top: -30px;
+  width: 270px;
+  height: 270px;
+  background: #ffb3bf;
+  opacity: 0.55;
+  -webkit-mask: url("/rosa.svg") center / contain no-repeat;
+  mask: url("/rosa.svg") center / contain no-repeat;
+}
+.hero-b .hero-kicker { position: relative; font: 700 0.85rem "DM Sans", sans-serif; letter-spacing: 0.18em; text-transform: uppercase; }
+.hero-b .hero-big { position: relative; margin: 18px 0 6px; font: 400 clamp(6rem, 32vw, 11rem) / 0.95 "Anton", Impact, sans-serif; text-transform: uppercase; }
+.hero-b .hero-sub { position: relative; font: 700 1rem "DM Sans", sans-serif; }
+html[data-estilo="b"] .intro h1 { margin-bottom: 8px; font-size: 2.6rem; font-weight: 400; text-transform: uppercase; color: var(--text); }
+html[data-estilo="b"] .intro p { display: none; }
+html[data-estilo="b"] .intro-chat-btn { width: 100%; background: var(--text); text-transform: uppercase; letter-spacing: 0.08em; }
+html[data-estilo="b"] :is(.view-toggle-btn, .collapse-toggle-btn, .ca-toggle-btn, .search-bar-input) { border: 2px solid var(--text); }
+html[data-estilo="b"] .category-title { font-size: 1.9rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
+html[data-estilo="b"] .rc-grid { gap: 0; border-top: 3px solid var(--text); border-left: 3px solid var(--text); }
+html[data-estilo="b"] .rc-card { border: 0 solid var(--text); border-width: 0 3px 3px 0; background: var(--card-bg); box-shadow: none; }
+html[data-estilo="b"] .rc-card:nth-child(4n + 2),
+html[data-estilo="b"] .rc-card:nth-child(4n + 3) { background: #ffc4ce; }
+html[data-estilo="b"] .rc-name { font-family: var(--f-titulo); font-size: 1.35rem; font-weight: 400; line-height: 1.12; text-transform: uppercase; }
+html[data-estilo="b"] :is(.rc-meta, .rc-price-alt) { color: var(--text); }
+html[data-estilo="b"] :is(.rc-price, .rl-price) { font-family: var(--f-titulo); font-size: clamp(1.3rem, 6.4vw, 1.75rem); font-weight: 400; line-height: 1.2; white-space: nowrap; }
+html[data-estilo="b"] :is(.rc-add-btn, .rl-add-btn) { background: var(--rosita-pink); text-transform: uppercase; letter-spacing: 0.1em; }
+html[data-estilo="b"] .rl-row { border: 3px solid var(--text); box-shadow: none; }
+html[data-estilo="b"] .rn-bar { border: 3px solid var(--text); box-shadow: 5px 5px 0 var(--text); }
+
+/* ───────────── C · App: como una app de pedidos, compacta y directa ───────────── */
+html[data-estilo="c"] {
+  --f-titulo: "Plus Jakarta Sans", system-ui, sans-serif;
+  --f-texto: "Plus Jakarta Sans", system-ui, sans-serif;
+  --rosita-pink: #d0305c;
+  --rosita-pink-dark: #ad2049;
+  --rosita-pink-light: #fce8ee;
+  --bg: #f4f2f4;
+  --card-bg: #ffffff;
+  --text: #17121a;
+  --text-muted: #625b66;
+  --border: #e6e1e7;
+  --precio: #17121a;
+  --r-caja: 16px;
+  --r-hoja: 24px;
+  --r-boton: 14px;
+}
+html[data-estilo="c"] .site-header { flex-direction: row; min-height: 68px; padding: 10px 16px; background: var(--card-bg); }
+html[data-estilo="c"] .site-header .logo { width: 70px; }
+html[data-estilo="c"] .site-header .tagline { display: none; }
+html[data-estilo="c"] .account-button { top: 12px; right: 16px; background: var(--rosita-pink-light); border: none; }
+html[data-estilo="c"] .intro :is(h1, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-estilo="c"] .intro-chat-btn {
+  width: 100%;
+  min-height: 72px;
+  margin: 14px 0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ad2049, #d0305c);
+  font-size: 1.05rem;
+}
+html[data-estilo="c"] .intro-chat-btn::after { content: "Contame qué querés y te armo el pedido"; display: block; font-size: 0.76rem; font-weight: 500; }
+html[data-estilo="c"] :is(.view-toggle-btn, .collapse-toggle-btn, .ca-toggle-btn, .search-bar-input) { border-color: transparent; background-color: var(--card-bg); }
+html[data-estilo="c"] .view-toggle-btn--active { background: var(--text); color: #fff; }
+html[data-estilo="c"] .category-title { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+html[data-estilo="c"] .category-section > :first-child { border: none; }
+html[data-estilo="c"] .rc-grid { grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 760px) {
+  html[data-estilo="c"] .rc-grid { grid-template-columns: 1fr 1fr; }
+}
+html[data-estilo="c"] .rc-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-auto-rows: min-content;
+  column-gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  background: var(--card-bg);
+  box-shadow: 0 1px 3px rgba(23, 18, 26, 0.07);
+}
+html[data-estilo="c"] .rc-card::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  width: 52px;
+  height: 52px;
+  background: var(--rosita-pink);
+  -webkit-mask: url("/rosa.svg") center / contain no-repeat;
+  mask: url("/rosa.svg") center / contain no-repeat;
+}
+html[data-estilo="c"] .rc-card > p { grid-column: 2; }
+html[data-estilo="c"] .rc-card .fav-btn { position: static; grid-column: 3; grid-row: 1; justify-self: end; width: 44px; height: 32px; }
+html[data-estilo="c"] .rc-card--fav .rc-name { padding: 0; }
+html[data-estilo="c"] .rc-name { font-weight: 700; }
+html[data-estilo="c"] .rc-price { font-weight: 800; }
+html[data-estilo="c"] .rc-price-alt { margin-bottom: 0; }
+html[data-estilo="c"] .rc-action { grid-column: 3; grid-row: 2 / span 4; align-self: end; justify-self: end; margin: 0; }
+/* El botón se vuelve un "+" redondo (el texto sigue para los lectores de pantalla). */
+html[data-estilo="c"] .rc-add-btn { width: 46px; height: 46px; padding: 0; font-size: 0; }
+html[data-estilo="c"] .rc-add-btn::after { content: "+"; font-size: 1.7rem; font-weight: 600; }
+html[data-estilo="c"] .rc-stepper { width: 122px; }
+
+/* ───────────── D · La abuela: álbum de familia, con su foto y su letra ───────────── */
+html[data-estilo="d"] {
+  --f-titulo: "Young Serif", Georgia, serif;
+  --f-texto: "Nunito", system-ui, sans-serif;
+  --rosita-pink: #9d3b4f;
+  --rosita-pink-dark: #7f2b3e;
+  --rosita-pink-light: #f0ddd8;
+  --bg: #f3eadb;
+  --card-bg: #fffaf0;
+  --text: #38271f;
+  --text-muted: #6b574a;
+  --border: #d3bfa3;
+  --precio: #7f2b3e;
+  --salvia: #55654a;
+  --r-caja: 6px;
+  --r-hoja: 28px;
+  --r-boton: 10px;
+}
+html[data-estilo="d"] .site-header { padding: 14px 16px 0; align-items: flex-start; }
+html[data-estilo="d"] .site-header .logo { width: 82px; }
+html[data-estilo="d"] .site-header .tagline { display: none; }
+.hero-d { padding: 14px 20px 0; text-align: center; }
+.hero-d .hero-photo {
+  width: min(52vw, 220px);
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center top;
+  border: 6px solid #fffaf0;
+  border-radius: 999px 999px 12px 12px;
+  box-shadow: 0 0 0 1.5px #9d3b4f, 0 16px 30px rgba(56, 39, 31, 0.18);
+}
+.hero-d .hero-hand { margin-top: 16px; font: 700 1.6rem "Caveat", cursive; color: #55654a; transform: rotate(-2deg); }
+.hero-d .hero-big { font: 400 2.3rem / 1.15 "Young Serif", Georgia, serif; color: #7f2b3e; }
+html[data-estilo="d"] .intro h1 { margin: 22px 0 6px; font-size: 1.3rem; font-weight: 400; color: var(--text); }
+html[data-estilo="d"] .category-title { font-weight: 400; }
+html[data-estilo="d"] .category-section > :first-child { border-bottom: 3px double var(--rosita-pink); }
+/* Fichas de recetario: doble marco y una rosa en la esquina. */
+html[data-estilo="d"] .rc-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  outline: 1px solid var(--border);
+  outline-offset: -5px;
+  padding: 16px 14px 14px;
+  box-shadow: 2px 3px 0 rgba(56, 39, 31, 0.1);
+}
+html[data-estilo="d"] .rc-card::after {
+  content: "";
+  position: absolute;
+  right: -22px;
+  top: 38px;
+  width: 78px;
+  height: 78px;
+  background: var(--salvia);
+  opacity: 0.13;
+  -webkit-mask: url("/rosa.svg") center / contain no-repeat;
+  mask: url("/rosa.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+html[data-estilo="d"] .rc-name { font-family: var(--f-titulo); font-weight: 400; line-height: 1.2; }
+html[data-estilo="d"] :is(.rc-price, .rl-price) { font-weight: 800; }
+html[data-estilo="d"] :is(.rc-add-btn, .rl-add-btn) { background: var(--salvia); }
 
 /* ───────────── Selector para comparar ───────────── */
-.estilo-selector {
-  display: flex;
-  gap: 4px;
-  padding: 8px;
-  background: #18181b;
-  font-family: system-ui, sans-serif;
-}
-.estilo-selector button {
+.estilo-selector { display: flex; gap: 4px; padding: 8px; background: #18181b; }
+.estilo-selector button,
+html[data-estilo] .estilo-selector button {
   flex: 1;
-  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 2px;
   border: 1px solid #52525b;
   border-radius: 4px;
   background: transparent;
   color: #fff;
-  font: 600 0.75rem system-ui, sans-serif;
+  font: 0.7rem system-ui, sans-serif;
   cursor: pointer;
 }
-html[data-estilo] .estilo-selector button,
-html[data-estilo] .estilo-selector button[aria-pressed] { font-family: system-ui, sans-serif; border-radius: 4px; }
-.estilo-selector button[aria-pressed="true"] { background: #fff; color: #18181b; }
+.estilo-selector button strong { font-size: 0.85rem; }
+.estilo-selector button[aria-pressed="true"],
+html[data-estilo] .estilo-selector button[aria-pressed="true"] { background: #fff; color: #18181b; }

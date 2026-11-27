@@ -55,10 +55,11 @@ Comprar no pide cuenta. Con cuenta: favoritos, historial de pedidos para repetir
   Google) y agregar el bloque de `firebase/firestore.rules.fragmento` a las reglas del proyecto.
 - Las reglas no están en `firebase.json` a propósito: publicarlas reemplazaría las de otras apps del proyecto.
 
-## Propuestas de estética
+## Propuestas de diseño
 
-Agregando `?estilo=mostrador`, `?estilo=moderna` o `?estilo=etiqueta` a la dirección aparece un selector para
-compararlas con la actual. Están en `src/styles/temas/temas.css`. Sin el parámetro, la página no cambia.
+Agregando `?estilo=a` (Florería), `b` (Póster), `c` (App) o `d` (La abuela) a la dirección aparece un
+selector para compararlas con la actual. Están en `src/styles/temas/temas.css`; las portadas de B y D, en
+`components/chrome/StyleSwitcher.tsx`. Sin el parámetro, la página no cambia.
 
 ## Diferencias a propósito
 

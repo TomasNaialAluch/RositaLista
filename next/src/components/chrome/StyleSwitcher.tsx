@@ -1,24 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-const STYLES = [
-  { id: "actual", label: "Actual" },
-  { id: "mostrador", label: "1 · Mostrador" },
-  { id: "moderna", label: "2 · Moderna" },
-  { id: "etiqueta", label: "3 · Etiqueta" },
-];
+import { useEffect } from "react";
+import { ESTILOS, setEstilo, useEstilo } from "@/lib/estilo";
 
 /**
- * Para comparar las propuestas de estética: aparece solo si la dirección trae ?estilo=…
- * (ej: ?estilo=moderna). Sin ese parámetro la página no cambia.
+ * Para comparar las propuestas de diseño: aparece solo si la dirección trae ?estilo=…
+ * (ej: ?estilo=a). Sin ese parámetro la página no cambia.
  */
 export function StyleSwitcher() {
-  const [style, setStyle] = useState<string | null>(null);
+  const style = useEstilo();
 
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("estilo");
-    if (asked !== null) setStyle(STYLES.some((s) => s.id === asked) ? asked : "actual");
+    if (asked !== null) setEstilo(asked);
   }, []);
 
   useEffect(() => {
@@ -35,12 +29,39 @@ export function StyleSwitcher() {
 
   if (!style) return null;
   return (
-    <div className="estilo-selector" role="group" aria-label="Elegir estética">
-      {STYLES.map((s) => (
-        <button key={s.id} type="button" aria-pressed={style === s.id} onClick={() => setStyle(s.id)}>
-          {s.label}
+    <div className="estilo-selector" role="group" aria-label="Elegir diseño">
+      {ESTILOS.map((s) => (
+        <button key={s.id} type="button" aria-pressed={style === s.id} onClick={() => setEstilo(s.id)}>
+          <strong>{s.label}</strong>
+          {s.nombre && <span>{s.nombre}</span>}
         </button>
       ))}
     </div>
   );
+}
+
+/** Portadas propias de los diseños B y D (el resto usa el encabezado de siempre). */
+export function StyleHero() {
+  const style = useEstilo();
+  if (style === "b") {
+    return (
+      <div className="hero hero-b">
+        <span className="hero-rose" aria-hidden="true" />
+        <p className="hero-kicker">Carnicería de familia</p>
+        <p className="hero-big">Rosita</p>
+        <p className="hero-sub">4 generaciones · Pedí por WhatsApp</p>
+      </div>
+    );
+  }
+  if (style === "d") {
+    return (
+      <div className="hero hero-d">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/abuela-rosita-nueva.png" alt="Nuestra abuela Rosita" className="hero-photo" />
+        <p className="hero-hand">Nuestra abuela, nuestra inspiración</p>
+        <p className="hero-big">La casa de Rosita</p>
+      </div>
+    );
+  }
+  return null;
 }
