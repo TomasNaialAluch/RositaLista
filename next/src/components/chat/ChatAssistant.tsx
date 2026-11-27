@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addRecipe } from "@/lib/account/data";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
 import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
 import { askAssistant, assistantEnabled, loadAssistant, turnText, type PastTurn } from "@/lib/assistantClient";
 import type { AssistantTurn } from "@/lib/aiAssistant";
 import { toSavedItem } from "@/lib/account/data";
-import { getAllEntries, getConfig } from "@/lib/cartStore";
+import { getConfig, getTicketOrder, getTotalKg, useCart } from "@/lib/cartStore";
 import { countToday, isClosed, MESSAGES, NO_USAGE, register, shouldNudge, usedToday } from "@/lib/chatBudget";
 import { openCart } from "@/lib/cartUi";
-import { addDraftToCart, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
+import { applyOrderChanges, cartLines, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
 import { parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
 import { DEFAULT_OPTION } from "@/lib/preparation";
 import { money } from "@/lib/pricing";
@@ -36,8 +36,8 @@ const GREETING =
 const STARTERS = ["¿Cuánta carne llevo?", "Quiero una receta"];
 
 /**
- * Popup de entrada + chat para armar el pedido escribiendo. Queda montado aunque esté cerrado, así
- * la conversación no se pierde. Al confirmar, carga el carrito y abre el pedido (checkout).
+ * Popup de entrada + chat para armar el pedido escribiendo. Anota directo en el carrito y queda montado
+ * aunque esté minimizado, así la conversación no se pierde. Al confirmar, abre el pedido (checkout).
  */
 export function ChatAssistant({
   products,
@@ -49,7 +49,14 @@ export function ChatAssistant({
   onStep: (step: ChatStep) => void;
 }) {
   const [messages, setMessages] = useState<Message[]>([{ id: 0, from: "bot", text: GREETING }]);
-  const [draft, setDraft] = useState<DraftLine[]>([]);
+  const cartVersion = useCart();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- se vuelve a leer cuando cambia el carrito
+  const draft = useMemo(cartLines, [cartVersion]);
+  /** Cambia el pedido a partir de lo que hay en el carrito en este momento. */
+  const updateOrder = (change: (lines: DraftLine[]) => DraftLine[]) => {
+    const now = cartLines();
+    applyOrderChanges(now, change(now));
+  };
   const [questions, setQuestions] = useState<PendingQuestion[]>([]);
   const [input, setInput] = useState("");
   // Lo que el asistente está ofreciendo ahora: una propuesta, agregados sueltos o respuestas rápidas.
@@ -87,10 +94,8 @@ export function ChatAssistant({
   const say = (...added: Message[]) => setMessages((m) => [...m, ...added]);
 
   function confirm() {
-    if (draft.length === 0) return;
-    addDraftToCart(draft);
-    say(msg("bot", "¡Listo! Cargué tu pedido. Completá tus datos y mandalo por WhatsApp."));
-    setDraft([]);
+    if (cartLines().length === 0) return;
+    say(msg("bot", "¡Listo! Revisá tu pedido, completá tus datos y mandalo por WhatsApp."));
     setQuestions([]);
     setOffer({ replies: STARTERS });
     setWantsMore(false);
@@ -109,7 +114,7 @@ export function ChatAssistant({
   /** Agrega al borrador lo que el cliente aceptó. */
   function add(lines: DraftLine[]) {
     progressed();
-    setDraft((d) => mergeLines(d, lines));
+    updateOrder((d) => mergeLines(d, lines));
     setWantsMore(false);
   }
 
@@ -156,7 +161,7 @@ export function ChatAssistant({
       { role: "user" as const, content: text },
       { role: "assistant" as const, content: turn.reply },
     ].slice(-6);
-    setDraft(turn.draft);
+    applyOrderChanges(draft, turn.draft); // `draft` es el pedido que se le mandó a la IA
     setQuestions(turn.questions.map((q) => ({ ...q, id: nextId.current++ })));
     const recipe = turn.recipe && {
       id: `ia-${normalize(turn.recipe.title).replace(/[^a-z0-9]+/g, "-")}`,
@@ -216,7 +221,7 @@ export function ChatAssistant({
         [...target.lines, ...target.questions.flatMap((q) => q.choices.map((c) => c.line))].map((l) => l.item.name)
       );
       const kept = draft.filter((l) => !names.has(l.item.name));
-      setDraft(kept);
+      applyOrderChanges(draft, kept);
       setQuestions((qs) => qs.filter((q) => !q.choices.some((c) => names.has(c.line.item.name))));
       say(user, msg("bot", kept.length < draft.length ? "Listo, lo saqué." : "No encontré ese corte en tu pedido."));
       return;
@@ -270,7 +275,7 @@ export function ChatAssistant({
     }
     if (result.lines.length || result.questions.length) progressed();
     if (result.lines.length) {
-      setDraft((d) => mergeLines(d, result.lines));
+      updateOrder((d) => mergeLines(d, result.lines));
       replies.push("¡Anotado!");
       setOffer(null);
       setWantsMore(false);
@@ -288,7 +293,7 @@ export function ChatAssistant({
 
   function answer(question: PendingQuestion, choice: Choice) {
     progressed();
-    setDraft((d) => mergeLines(choice.replace ? d.filter((l) => l.item !== choice.line.item) : d, [choice.line]));
+    updateOrder((d) => mergeLines(choice.replace ? d.filter((l) => l.item !== choice.line.item) : d, [choice.line]));
     setOffer(null);
     setWantsMore(false);
     setQuestions((qs) => qs.filter((q) => q.id !== question.id));
@@ -298,7 +303,7 @@ export function ChatAssistant({
 
   const totals = draftTotals(draft);
   const minKg = getConfig().ventaMinimaKg;
-  const inCart = getAllEntries().length > 0;
+  const totalKg = Math.round(getTotalKg() * 10) / 10;
 
   return (
     <div
@@ -319,8 +324,8 @@ export function ChatAssistant({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" className="chat-logo" />
           <p className="chat-title">Asistente de Rosita</p>
-          <button type="button" className="chat-close" aria-label="Cerrar" onClick={() => onStep("closed")}>
-            &times;
+          <button type="button" className="chat-close" aria-label="Minimizar el chat" onClick={() => onStep("closed")}>
+            &minus;
           </button>
         </header>
 
@@ -424,7 +429,7 @@ export function ChatAssistant({
                             className="chat-remove"
                             disabled={thinking}
                             aria-label={`Quitar ${line.item.name}`}
-                            onClick={() => setDraft((ds) => ds.filter((l) => lineKey(l) !== lineKey(line)))}
+                            onClick={() => updateOrder((ds) => ds.filter((l) => lineKey(l) !== lineKey(line)))}
                           >
                             &times;
                           </button>
@@ -437,12 +442,11 @@ export function ChatAssistant({
                     <strong>{money(totals.total)}</strong>
                   </p>
                   <p className="chat-hint">
-                    El total puede variar según el peso real de cada pieza.
-                    {inCart
-                      ? " Se suma a lo que ya tenés en el carrito."
-                      : totals.kg < minKg
-                        ? ` Son ${totals.kg} kg: con menos de ${minKg} kg el envío se calcula según tu barrio.`
-                        : " Envío gratis."}
+                    Ya está en tu carrito. El total puede variar según el peso real de cada pieza.
+                    {getTicketOrder().length > 1 && " Acá ves el pedido activo; los demás están en el carrito."}
+                    {totalKg < minKg
+                      ? ` Son ${totalKg} kg: con menos de ${minKg} kg el envío se calcula según tu barrio.`
+                      : " Envío gratis."}
                   </p>
                 </section>
               )}

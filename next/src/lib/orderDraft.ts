@@ -1,5 +1,6 @@
-// El borrador que se arma en el chat. Recién pasa al carrito cuando el usuario confirma.
-import { changeQty } from "./cartStore";
+// El pedido del chat es el mismo carrito de las tarjetas: lo que se anota acá entra directo, y lo que se
+// toca en las tarjetas se ve en el chat.
+import { changeQty, getActiveTicketId, getTicketEntries } from "./cartStore";
 import { amountText, type DraftLine } from "./orderParser";
 import { getMode, money } from "./pricing";
 import { DEFAULT_OPTION } from "./preparation";
@@ -37,6 +38,27 @@ export function draftTotals(draft: DraftLine[]) {
   };
 }
 
-export function addDraftToCart(draft: DraftLine[]) {
-  draft.forEach((l) => changeQty(l.catKey, l.item, l.mode, l.qty, l.preparacion));
+/** Lo que hay en el pedido activo del carrito, con la forma que usa el chat. */
+export function cartLines(): DraftLine[] {
+  return getTicketEntries(getActiveTicketId())
+    // Al repartir pedidos pueden quedar kilos de un corte que solo se vende por pieza: el chat no los toca.
+    .filter((e) => getMode(e.product, e.mode))
+    .map((e) => ({ catKey: e.category, item: e.product, mode: e.mode, qty: e.qty, preparacion: e.preparacion }));
+}
+
+/**
+ * Lleva al carrito lo que cambió entre `before` y `after`. Se aplica solo la diferencia, así no se pisa
+ * lo que se haya sumado desde las tarjetas mientras la IA contestaba.
+ */
+export function applyOrderChanges(before: DraftLine[], after: DraftLine[]) {
+  const lines = new Map<string, { line: DraftLine; delta: number }>();
+  const count = (line: DraftLine, delta: number) => {
+    const key = lineKey(line);
+    lines.set(key, { line, delta: (lines.get(key)?.delta ?? 0) + delta });
+  };
+  before.forEach((l) => count(l, -l.qty));
+  after.forEach((l) => count(l, l.qty));
+  lines.forEach(({ line: l, delta }) => {
+    if (delta) changeQty(l.catKey, l.item, l.mode, delta, l.preparacion);
+  });
 }
