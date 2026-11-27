@@ -61,6 +61,8 @@ Agregando `?estilo=a` (Florería), `b` (Póster), `c` (App) o `d` (La abuela) a 
 selector para compararlas con la actual. Están en `src/styles/temas/temas.css`; las portadas de B y D, en
 `components/chrome/StyleSwitcher.tsx`. Sin el parámetro, la página no cambia.
 
+`public/rosa.svg` es la rosa del logo vectorizada; se regenera con `python scripts/rosa-a-svg.py` (requiere Pillow).
+
 ## Diferencias a propósito
 
 - El pedido se guarda en el navegador (se descarta si cambian los precios).

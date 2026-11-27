@@ -47,6 +47,7 @@ html[data-estilo="a"] {
   --border: #ecd3d8;
   --precio: #8c2f4a;
   --verde: #3f5a45;
+  --rosa-fondo: #f3d3da;
   --r-caja: 8px;
   --r-hoja: 120px;
   --r-boton: 999px;
@@ -60,7 +61,7 @@ html[data-estilo="a"] .site-header::after {
   width: 190px;
   height: 190px;
   background: var(--rosita-pink);
-  opacity: 0.16;
+  opacity: 0.13;
   -webkit-mask: url("/rosa.svg") center / contain no-repeat;
   mask: url("/rosa.svg") center / contain no-repeat;
   pointer-events: none;
@@ -71,34 +72,45 @@ html[data-estilo="a"] .intro h1 { font-size: 3rem; font-style: italic; font-weig
 html[data-estilo="a"] .intro-chat-btn { background: var(--verde); }
 html[data-estilo="a"] .category-title { font-size: 2rem; font-style: italic; font-weight: 700; }
 html[data-estilo="a"] .rc-grid { gap: 14px 12px; }
-/* Tarjetas en arco, como la vidriera de una florería. */
+/* Tarjetas en arco, como la vidriera de una florería, con la rosa del logo (public/rosa.svg) en
+   sólido como fondo. */
 html[data-estilo="a"] .rc-card {
+  isolation: isolate;
   align-items: center;
   text-align: center;
-  padding: 0 12px 14px;
+  min-height: 0;
+  /* El nombre cae sobre la base lisa de la rosa; los pétalos quedan a la vista arriba. */
+  padding: 128px 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 50% 50% 18px 18px / 105px 105px 18px 18px;
+  border-radius: 50% 50% 20px 20px / 105px 105px 20px 20px;
   background: var(--card-bg);
-  box-shadow: 0 10px 24px rgba(140, 47, 74, 0.08);
+  box-shadow: 0 10px 24px rgba(140, 47, 74, 0.09);
 }
 html[data-estilo="a"] .rc-card::before {
   content: "";
-  flex-shrink: 0;
-  width: 54px;
-  height: 54px;
-  margin: 16px 0 4px;
-  background: var(--rosita-pink);
+  position: absolute;
+  z-index: -1;
+  top: 38px;
+  left: 50%;
+  width: 86%;
+  max-width: 190px;
+  aspect-ratio: 1055 / 985;
+  transform: translateX(-50%);
+  background: var(--rosa-fondo);
   -webkit-mask: url("/rosa.svg") center / contain no-repeat;
   mask: url("/rosa.svg") center / contain no-repeat;
 }
-/* El corazón va centrado sobre el botón: en la punta del arco no hay lugar. */
-html[data-estilo="a"] .rc-card .fav-btn { position: static; order: 1; height: 38px; margin-top: auto; }
-html[data-estilo="a"] .rc-action { order: 2; }
+/* El corazón va en la punta del arco. */
+html[data-estilo="a"] .rc-card .fav-btn { top: 2px; right: auto; left: 50%; width: 44px; height: 40px; transform: translateX(-50%); }
 html[data-estilo="a"] .rc-card--fav .rc-name { padding: 0; }
-html[data-estilo="a"] .rc-name { font-family: var(--f-titulo); font-size: 1.4rem; font-weight: 700; line-height: 1.05; }
-html[data-estilo="a"] .rc-price-alt { padding: 0 14px; }
-html[data-estilo="a"] .rc-action { width: 100%; margin-top: 0; }
+html[data-estilo="a"] .rc-name { font-family: var(--f-titulo); font-size: 1.5rem; font-weight: 700; line-height: 1.02; text-wrap: balance; }
+html[data-estilo="a"] :is(.rc-meta, .rc-price-alt) { color: var(--text); text-wrap: balance; }
+html[data-estilo="a"] .rc-price { margin-top: 2px; font-weight: 800; }
+html[data-estilo="a"] .rc-price-alt { padding: 0 4px; }
+html[data-estilo="a"] .rc-action { width: 100%; padding-top: 4px; }
 html[data-estilo="a"] .rc-add-btn { background: var(--verde); }
+/* Cuando ya está en el pedido, la tarjeta lo muestra con el borde. */
+html[data-estilo="a"] .rc-card:has(.rc-stepper) { border: 2px solid var(--verde); }
 
 /* ───────────── B · Póster: afiche a dos tintas, letras enormes y precios que gritan ───────────── */
 html[data-estilo="b"] {
@@ -129,7 +141,7 @@ html[data-estilo="b"] .account-button { border: 2px solid #fff; background: tran
   width: 270px;
   height: 270px;
   background: #ffb3bf;
-  opacity: 0.55;
+  opacity: 0.32;
   -webkit-mask: url("/rosa.svg") center / contain no-repeat;
   mask: url("/rosa.svg") center / contain no-repeat;
 }
