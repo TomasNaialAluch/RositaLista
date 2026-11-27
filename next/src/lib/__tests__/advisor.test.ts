@@ -38,6 +38,16 @@ describe("asesor.json", () => {
   });
 });
 
+describe("guía de cocina", () => {
+  const names = Object.values(productsData.categories).flatMap((c) => c.items.map((i) => i.name));
+  it("nombra cortes del catálogo y ninguno va y se evita a la vez", () => {
+    for (const p of asesor.guia.platos) {
+      for (const name of [...p.cortes, ...p.evitar]) expect(names, `${p.plato}: ${name}`).toContain(name);
+      expect(p.cortes.filter((c) => p.evitar.includes(c))).toEqual([]);
+    }
+  });
+});
+
 describe("recetas", () => {
   it("vacío a la parrilla para 2: propone el mínimo de 3 kg y lo explica", () => {
     const a = ask("pasame una receta de vacío a la parrilla para 2 personas")!;

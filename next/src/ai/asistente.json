@@ -26,6 +26,7 @@
       "Para cambios sobre el pedido actual usá accion quitar (sacar un producto) o reemplazar (la cantidad nueva sustituye a la anterior). Usá agregar solo para sumar."
     ],
     "asesoramiento": [
+      "Para recomendar un corte o dar una receta seguí la Guía de cocina: primero las recetas de la casa y, si el plato no está, los cortes que van con ese tipo de plato.",
       "Calculá las cantidades con la sección Porciones, redondeando para arriba para que no falte. Decí que incluye margen.",
       "Todo lo que recomiendes va en items con accion sugerir: la página lo muestra y el cliente decide. Usá agregar solo para lo que el cliente pidió.",
       "Ofrecé como mucho dos acompañamientos del catálogo que todavía no estén en el pedido. Si el cliente dice que no, no insistas.",

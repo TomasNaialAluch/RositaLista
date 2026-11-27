@@ -48,6 +48,9 @@ https://ai.google.dev/gemini-api/terms#unpaid-services
 
 Lo que se anota en el chat entra directo al carrito (el mismo de las tarjetas) y minimizarlo no borra nada.
 
+Qué carne va con cada plato y las recetas de la casa están en `src/data/asesor.json` (`guia` y `recetas`); la
+forma de contestar, en `src/ai/asistente.json`.
+
 Topes de uso (en `src/data/limitesChat.json`): consultas por pedido, seguidas sin avanzar, fuera de tema y por
 día en cada navegador. Al llegar a uno, el chat deja de consultar a la IA y solo anota cortes y cantidades. Es un
 freno en la página, no del servidor.

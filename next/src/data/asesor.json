@@ -1,5 +1,5 @@
 {
-  "descripcion": "Bases del carnicero: porciones y recetas. Las usan el chat y la IA. Los precios y mínimos salen de products.json.",
+  "descripcion": "Bases del carnicero. porciones: cuánto por persona. guia: qué carne va con cada plato. recetas: las de la casa. Las usan el chat y la IA. Los nombres de cortes deben ser iguales a los de products.json, de donde salen precios y mínimos.",
   "porciones": {
     "margen": 1.1,
     "personasPorDefecto": 4,
@@ -21,7 +21,85 @@
       { "producto": "Molleja", "personasPorUnidad": 6 }
     ]
   },
+  "guia": {
+    "reglas": [
+      "Si el plato está en el recetario de la casa, usá ese corte y esos pasos.",
+      "Si no está, buscá el tipo de plato más parecido y elegí un corte de su lista, empezando por el primero. Nunca uno de los que dice evitar.",
+      "Ante el mismo pedido, recomendá lo mismo: no cambies de corte para variar.",
+      "Si el cliente elige un corte que no va bien con el plato, decíselo en una frase y ofrecé el recomendado. Decide el cliente.",
+      "Si no está claro qué quiere cocinar, preguntá antes de recomendar."
+    ],
+    "platos": [
+      {
+        "plato": "Sopa o crema",
+        "cortes": ["Roastbeef", "Paleta"],
+        "como": "Cocida a fuego lento y desmechada, servida arriba de la sopa.",
+        "evitar": ["Picada Especial"]
+      },
+      {
+        "plato": "Guiso, estofado o carne a la olla",
+        "cortes": ["Paleta", "Roastbeef"],
+        "como": "En cubos, dorada y después a fuego bajo.",
+        "evitar": ["Lomo Premium", "Ojo de Bife", "Entraña"]
+      },
+      {
+        "plato": "Desmechada (sándwich, tacos)",
+        "cortes": ["Roastbeef", "Paleta", "Bondiola"],
+        "como": "Cocción larga con líquido hasta que se deshaga con el tenedor.",
+        "evitar": ["Picada Especial", "Lomo Premium"]
+      },
+      {
+        "plato": "Salsa, relleno, empanadas o pastel",
+        "cortes": ["Picada Especial"],
+        "como": "Picada, dorada con cebolla.",
+        "evitar": ["Lomo Premium", "Ojo de Bife"]
+      },
+      {
+        "plato": "Horno",
+        "cortes": ["Vacío", "Peceto", "Bondiola", "Pata / Muslo"],
+        "como": "La pieza con verduras, tapada y destapada al final.",
+        "evitar": ["Picada Especial", "Entraña"]
+      },
+      {
+        "plato": "Parrilla",
+        "cortes": ["Asado del Medio", "Vacío", "Matambre", "Pechito de Cerdo"],
+        "como": "Fuego medio-bajo y sin apuro.",
+        "evitar": ["Picada Especial", "Peceto"]
+      },
+      {
+        "plato": "Plancha o sartén",
+        "cortes": ["Bife de Chorizo", "Bife Angosto", "Bife Ancho", "Churrasquito de Pollo"],
+        "como": "En churrascos, vuelta y vuelta.",
+        "evitar": ["Peceto", "Asado del Medio"]
+      },
+      {
+        "plato": "Milanesas",
+        "cortes": ["Nalga", "Cuadrada", "Bola de Lomo", "Suprema"],
+        "como": "Fileteada para milanesa.",
+        "evitar": ["Picada Especial", "Asado del Medio"]
+      },
+      {
+        "plato": "Salteado o wok",
+        "cortes": ["Suprema", "Solomillo", "Bife Angosto"],
+        "como": "En tiras finas a fuego fuerte.",
+        "evitar": ["Asado del Medio", "Paleta"]
+      }
+    ]
+  },
   "recetas": [
+    {
+      "id": "sopa-calabaza",
+      "nombre": "Sopa de calabaza con roast beef desmechado",
+      "claves": ["sopa", "calabaza", "zapallo"],
+      "producto": "Roastbeef",
+      "kgPorPersona": 0.15,
+      "ademas": "calabaza, cebolla, puerro, caldo y crema",
+      "pasos": [
+        "Cociná la carne en caldo a fuego bajo 2 horas y desmechala.",
+        "Herví la calabaza con cebolla y puerro, y procesala con caldo y crema.",
+        "Serví la sopa con la carne desmechada arriba."
+      ]
+    },
     {
       "id": "arroz-pollo",
       "nombre": "Arroz con pollo",

@@ -65,6 +65,18 @@ export function portionsText(products: Products): string {
   ].join("\n");
 }
 
+/** Qué carne va con cada plato y las recetas de la casa, de data/asesor.json. */
+export function cookbookText(): string {
+  const { reglas, platos } = asesor.guia;
+  return [
+    ...reglas.map((r) => `- ${r}`),
+    "Tipo de plato | cortes que van | cómo | evitar",
+    ...platos.map((p) => `${p.plato} | ${p.cortes.join(", ")} | ${p.como} | ${p.evitar.join(", ")}`),
+    "Recetas de la casa (nombre | corte | además | pasos)",
+    ...asesor.recetas.map((r) => `${r.nombre} | ${r.producto} | ${r.ademas} | ${r.pasos.join(" ")}`),
+  ].join("\n");
+}
+
 /** Instrucciones completas para la IA. Es texto estable (no lleva fecha ni datos del cliente). */
 export function buildSystemPrompt(products: Products): string {
   const { rol, limites, interpretacion, asesoramiento, estilo } = spec.instrucciones;
@@ -78,6 +90,7 @@ export function buildSystemPrompt(products: Products): string {
     `## Cómo interpretar los mensajes\n${list(interpretacion)}`,
     `## Asesoramiento y recetas\n${list(asesoramiento)}`,
     `## Porciones\n${portionsText(products)}`,
+    `## Guía de cocina\n${cookbookText()}`,
     `## Estilo\n${list(estilo)}`,
     `## Entrada\n${spec.formatoEntrada.descripcion}`,
     `## Catálogo (id | nombre | categoría | formas de venta | preparaciones)\n${catalogText(products)}`,
