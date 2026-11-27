@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import asadoOrder from "@/data/asadoOrder.json";
 import { applyAsadoOrder, reorderForAsado } from "@/lib/asado";
 import { initCart } from "@/lib/cartStore";
+import { startPersisting } from "@/lib/persist";
 import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
 import { AsadoButton, AsadoChips, AsadoOverlays } from "./asado/AsadoUi";
@@ -32,6 +33,9 @@ export function Shell({ config, products }: { config: Config; products: Products
   const [rawQuery, setRawQuery] = useState("");
   // Las animaciones de entrada solo aplican a lo que aparece por la búsqueda, no a la carga inicial.
   const [searched, setSearched] = useState(false);
+
+  // Se restaura el pedido guardado recién en el cliente, para no chocar con el HTML estático.
+  useEffect(() => startPersisting(products), [products]);
 
   const catKeys = Object.keys(products);
 

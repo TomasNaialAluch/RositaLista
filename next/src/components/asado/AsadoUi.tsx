@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { computeProgress } from "@/lib/asado";
 import { useCart } from "@/lib/cartStore";
 import { useOrbeElevated } from "@/lib/orbeStore";
+import { useDialog } from "@/lib/useDialog";
 import type { Asado, AsadoChip } from "./useAsado";
 
 const ORBE_TEXT_PEOPLE =
@@ -62,6 +63,8 @@ export function AsadoChips({ asado }: { asado: Asado }) {
 
 function Sheet({ onClose, orbeText, children }: { onClose: () => void; orbeText: string; children: ReactNode }) {
   useOrbeElevated(orbeText);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
   return (
     <div
       className="ca-modal-overlay"
@@ -69,7 +72,7 @@ function Sheet({ onClose, orbeText, children }: { onClose: () => void; orbeText:
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ca-modal" role="dialog" aria-modal="true">
+      <div ref={panelRef} tabIndex={-1} className="ca-modal" role="dialog" aria-modal="true">
         {children}
       </div>
     </div>

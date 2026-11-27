@@ -187,3 +187,16 @@ main {
   height: 100%;
   display: block;
 }
+
+/* El panel de un modal recibe el foco al abrir (lib/useDialog.ts): sin contorno propio. */
+[role="dialog"]:focus {
+  outline: none;
+}
+
+/* Foco visible al navegar con teclado. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--rosita-pink-dark);
+  outline-offset: 2px;
+}

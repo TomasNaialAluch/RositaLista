@@ -27,6 +27,7 @@ import {
 import { closeCart, openCart, useCartOpen } from "@/lib/cartUi";
 import { setLifted, useOrbeElevated } from "@/lib/orbeStore";
 import { money } from "@/lib/pricing";
+import { useDialog } from "@/lib/useDialog";
 import { useSwipeToClose } from "@/lib/useSwipeToClose";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { BarrioModal } from "./BarrioModal";
@@ -69,6 +70,7 @@ export function Cart() {
   const barrioBtnRef = useRef<HTMLButtonElement>(null);
   const otroRef = useRef<HTMLInputElement>(null);
   useSwipeToClose(contentRef, handleRef, closeCart);
+  useDialog(contentRef, closeCart, open);
 
   const entries = getAllEntries();
   const totalQty = round2(entries.reduce((s, e) => s + e.qty, 0));
@@ -128,7 +130,7 @@ export function Cart() {
           if (e.target === e.currentTarget) closeCart();
         }}
       >
-        <div ref={contentRef} className="cart-modal-content" role="dialog" aria-modal="true" aria-label="Tu pedido">
+        <div ref={contentRef} tabIndex={-1} className="cart-modal-content" role="dialog" aria-modal="true" aria-label="Tu pedido">
           <div ref={handleRef} className="cart-modal-handle" aria-hidden="true" />
           <button type="button" className="cart-close-btn" aria-label="Cerrar" onClick={closeCart}>
             &times;
@@ -156,7 +158,10 @@ export function Cart() {
                           onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") e.currentTarget.blur();
-                            else if (e.key === "Escape") setEditingTicketId(null);
+                            else if (e.key === "Escape") {
+                              e.stopPropagation(); // cancela el renombrado sin cerrar el pedido
+                              setEditingTicketId(null);
+                            }
                           }}
                           onBlur={(e) => {
                             renameTicket(id, e.currentTarget.value.trim() || getTicket(id).name);

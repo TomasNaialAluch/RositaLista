@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useOrbeElevated } from "@/lib/orbeStore";
+import { useDialog } from "@/lib/useDialog";
 import type { Config } from "@/lib/types";
 
 // Texto del Orbe mientras el modal está abierto (docs/rediseno-orbe-guia.md).
@@ -10,6 +11,8 @@ const ORBE_TEXT_ABOUT = "Te contamos quiénes somos y de dónde viene cada corte
 /** Modal "¿Quiénes somos?". El contenido es largo para una viñeta, así que el Orbe solo se eleva con un teaser. */
 function AboutModal({ about, onClose }: { about: Config["quienesSomos"]; onClose: () => void }) {
   useOrbeElevated(ORBE_TEXT_ABOUT);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
   return (
     <div
       className="footer-about-overlay"
@@ -17,7 +20,7 @@ function AboutModal({ about, onClose }: { about: Config["quienesSomos"]; onClose
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="footer-about-modal" role="dialog" aria-modal="true" aria-label={about.titulo}>
+      <div ref={panelRef} tabIndex={-1} className="footer-about-modal" role="dialog" aria-modal="true" aria-label={about.titulo}>
         <button type="button" className="footer-about-close" aria-label="Cerrar" onClick={onClose}>
           &times;
         </button>

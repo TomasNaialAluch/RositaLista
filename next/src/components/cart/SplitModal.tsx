@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { applySplit, getTicket, getTicketOrder, kgOf, lineName, useCart } from "@/lib/cartStore";
+import { useDialog } from "@/lib/useDialog";
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const num = (s: string) => parseFloat(s) || 0;
@@ -26,6 +27,8 @@ export function SplitModal({ sourceTicketId, lineKey, onClose }: Props) {
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState("");
   const [newKg, setNewKg] = useState("0");
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
 
   if (!entry) return null;
 
@@ -46,7 +49,7 @@ export function SplitModal({ sourceTicketId, lineKey, onClose }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="cart-split-modal" role="dialog" aria-modal="true">
+      <div ref={panelRef} tabIndex={-1} className="cart-split-modal" role="dialog" aria-modal="true">
         <p className="cart-split-title">Dividir &quot;{lineName(entry)}&quot;</p>
         <p className="cart-split-total">Total a repartir: {totalKg} kg</p>
         <div className="cart-split-rows">

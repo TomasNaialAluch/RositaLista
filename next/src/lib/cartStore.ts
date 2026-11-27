@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { getMode, getSaleModes } from "./pricing";
 import { DEFAULT_OPTION, hasChoice } from "./preparation";
-import type { Config, ModeKey, Product } from "./types";
+import type { Config, ModeKey, Product, Products } from "./types";
 
 export const OTRO_BARRIO = "__OTRO__";
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -252,3 +252,55 @@ export const setShippingOtro = (t: string) => {
   shipping.otro = t;
   emit();
 };
+
+// ---- Guardado / restauración (ver lib/persist.ts) ----
+export const subscribeCart = subscribe;
+
+export type SavedLine = Omit<LineEntry, "product"> & { productName: string };
+export interface SavedCart {
+  tickets: { id: string; name: string; lines: Record<string, SavedLine> }[];
+  activeTicketId: string;
+  counter: number;
+  shipping: { choice: string | null; otro: string };
+}
+
+export function exportState(): SavedCart {
+  return {
+    tickets: ticketOrder.map((id) => ({
+      id,
+      name: tickets[id].name,
+      lines: Object.fromEntries(
+        Object.entries(tickets[id].lines).map(([key, { product, ...rest }]) => [key, { ...rest, productName: product.name }])
+      ),
+    })),
+    activeTicketId,
+    counter: ticketIdCounter,
+    shipping: { ...shipping },
+  };
+}
+
+/** Reemplaza el pedido actual por el guardado. Devuelve false (sin tocar nada) si no es válido. */
+export function importState(saved: SavedCart, products: Products): boolean {
+  if (!Array.isArray(saved?.tickets) || saved.tickets.length === 0) return false;
+
+  const restored = saved.tickets.map((t) => {
+    const lines: Record<string, LineEntry> = {};
+    Object.entries(t.lines || {}).forEach(([key, { productName, ...line }]) => {
+      const product = products[line.category]?.items.find((i) => i.name === productName);
+      if (product && line.qty > 0) lines[key] = { ...line, product };
+    });
+    return { id: t.id, name: t.name, lines };
+  });
+
+  ticketOrder.splice(0).forEach((id) => delete tickets[id]);
+  restored.forEach(({ id, name, lines }) => {
+    tickets[id] = { name, lines };
+    ticketOrder.push(id);
+  });
+  activeTicketId = tickets[saved.activeTicketId] ? saved.activeTicketId : ticketOrder[0];
+  ticketIdCounter = Math.max(saved.counter || 0, ticketOrder.length);
+  shipping.choice = saved.shipping?.choice ?? null;
+  shipping.otro = saved.shipping?.otro ?? "";
+  emit();
+  return true;
+}

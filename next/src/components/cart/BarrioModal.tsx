@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { OTRO_BARRIO, getConfig, getShipping, setShippingChoice, useCart } from "@/lib/cartStore";
+import { useDialog } from "@/lib/useDialog";
 import { useSwipeToClose } from "@/lib/useSwipeToClose";
 
 interface Props {
@@ -19,6 +20,7 @@ export function BarrioModal({ open, onClose, onSelected }: Props) {
   const handleRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   useSwipeToClose(contentRef, handleRef, onClose);
+  useDialog(contentRef, onClose, open);
 
   useEffect(() => {
     if (open) {
@@ -45,7 +47,7 @@ export function BarrioModal({ open, onClose, onSelected }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div ref={contentRef} className="cart-modal-content barrio-modal-content" role="dialog" aria-modal="true">
+      <div ref={contentRef} tabIndex={-1} className="cart-modal-content barrio-modal-content" role="dialog" aria-modal="true">
         <div ref={handleRef} className="cart-modal-handle" aria-hidden="true" />
         <button type="button" className="cart-close-btn" aria-label="Cerrar" onClick={onClose}>
           &times;

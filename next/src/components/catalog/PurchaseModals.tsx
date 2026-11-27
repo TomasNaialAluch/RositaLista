@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { getLineQty, useCart } from "@/lib/cartStore";
 import { getOptions, hasChoice, DEFAULT_OPTION } from "@/lib/preparation";
 import { money } from "@/lib/pricing";
 import { activeCombos, addOrIncrement, comboTotal, decrementRespectingMin, increment, qtyText } from "@/lib/purchase";
 import { useOrbeElevated } from "@/lib/orbeStore";
+import { useDialog } from "@/lib/useDialog";
 import type { Product, SaleMode } from "@/lib/types";
 
 // Textos del Orbe en cada paso (docs/rediseno-orbe-guia.md, "Qué dice la viñeta en cada paso").
@@ -28,6 +29,8 @@ function Overlay({
   hidden,
   children,
 }: Common & { onClose: () => void; hidden?: boolean; children: ReactNode }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose, !hidden);
   return (
     <div
       className={`${p}-modal-overlay`}
@@ -36,7 +39,7 @@ function Overlay({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={`${p}-modal`} role="dialog" aria-modal="true">
+      <div ref={panelRef} tabIndex={-1} className={`${p}-modal`} role="dialog" aria-modal="true">
         {children}
       </div>
     </div>
