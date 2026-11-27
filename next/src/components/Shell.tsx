@@ -10,6 +10,7 @@ import type { Config, Products } from "@/lib/types";
 import { AsadoButton, AsadoChips, AsadoOverlays } from "./asado/AsadoUi";
 import { useAsado } from "./asado/useAsado";
 import { Cart } from "./cart/Cart";
+import { ChatAssistant, type ChatStep } from "./chat/ChatAssistant";
 import { CategorySection } from "./catalog/CategorySection";
 import { SearchBar } from "./catalog/SearchBar";
 import { Orbe } from "./nav/Orbe";
@@ -33,6 +34,10 @@ export function Shell({ config, products }: { config: Config; products: Products
   const [rawQuery, setRawQuery] = useState("");
   // Las animaciones de entrada solo aplican a lo que aparece por la búsqueda, no a la carga inicial.
   const [searched, setSearched] = useState(false);
+
+  // El popup de bienvenida aparece al entrar (en el cliente: el HTML estático sale sin él).
+  const [chatStep, setChatStep] = useState<ChatStep>("closed");
+  useEffect(() => setChatStep("welcome"), []);
 
   // Se restaura el pedido guardado recién en el cliente, para no chocar con el HTML estático.
   useEffect(() => startPersisting(products), [products]);
@@ -75,7 +80,7 @@ export function Shell({ config, products }: { config: Config; products: Products
     <>
       <Header />
       <main>
-        <Intro />
+        <Intro onOpenChat={() => setChatStep("chat")} />
       </main>
       <div className="catalog-toolbar">
         <CollapseToggle collapsed={allCollapsed} onToggle={toggleAll} />
@@ -114,6 +119,7 @@ export function Shell({ config, products }: { config: Config; products: Products
       <Cart />
       <Orbe categories={products} onSelectCategory={goToCategory} />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
+      <ChatAssistant products={products} step={chatStep} onStep={setChatStep} />
     </>
   );
 }

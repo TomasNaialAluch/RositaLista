@@ -15,6 +15,7 @@ import "@/styles/components/catalog/calcularAsado.css";
 import "@/styles/components/catalog/asadoFilter.css";
 import "@/styles/components/nav/nav.css";
 import "@/styles/components/nav/orbe.css";
+import "@/styles/components/chat/chat.css";
 
 export const metadata: Metadata = {
   title: "Rosita Carnicería Premium - Lista de Precios",

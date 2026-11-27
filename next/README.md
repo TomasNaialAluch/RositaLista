@@ -24,6 +24,13 @@ npm run build   # genera next/out
 Pegar `scripts/paridad.js` en la consola de cada versión (carrito vacío): los ítems, el total y el mensaje
 de WhatsApp tienen que coincidir.
 
+## Pedido por chat
+
+Al entrar aparece un popup para elegir entre el chat y la lista. El chat (`components/chat/`) interpreta lo
+escrito con reglas fijas (`lib/orderParser.ts`), sin servidor ni IA: lo ambiguo se pregunta y, al confirmar,
+el pedido se carga en el carrito. Las formas cortas de nombrar cortes ("colita", "pechuga") están en
+`SHORT_NAMES`; si se agrega un producto o un apodo, se suma ahí.
+
 ## Diferencias a propósito
 
 - El pedido se guarda en el navegador (se descarta si cambian los precios).
