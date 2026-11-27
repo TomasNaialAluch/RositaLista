@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { addRecipe } from "@/lib/account/data";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
 import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
-import { askAssistant, assistantUrl, turnText, type PastTurn } from "@/lib/assistantClient";
+import { askAssistant, assistantEnabled, loadAssistant, turnText, type PastTurn } from "@/lib/assistantClient";
 import type { AssistantTurn } from "@/lib/aiAssistant";
 import { toSavedItem } from "@/lib/account/data";
 import { getAllEntries, getConfig } from "@/lib/cartStore";
@@ -160,10 +160,10 @@ export function ChatAssistant({
     say(msg("bot", answerText));
   }
 
-  async function askAI(url: string, text: string) {
+  async function askAI(text: string) {
     say(msg("user", text));
     setThinking(true);
-    const turn = await askAssistant(url, text, draft, past.current, products);
+    const turn = await askAssistant(loadAssistant(products), text, draft, past.current, products);
     setThinking(false);
     if (turn) applyTurn(text, turn);
     else sendWithRules(text, false);
@@ -199,8 +199,7 @@ export function ChatAssistant({
       return;
     }
 
-    const url = assistantUrl();
-    if (url) void askAI(url, text);
+    if (assistantEnabled()) void askAI(text);
     else sendWithRules(text, true);
   }
 
@@ -440,6 +439,9 @@ export function ChatAssistant({
               )}
             </div>
 
+            {assistantEnabled() && (
+              <p className="chat-privacy">Escribí solo tu pedido: no pongas datos personales. Los completás al final.</p>
+            )}
             <form
               className="chat-form"
               onSubmit={(e) => {

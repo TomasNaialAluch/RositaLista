@@ -1,5 +1,5 @@
-// Habla con el servidor del asistente (functions/). Si no está configurado o falla, el chat sigue con
-// las reglas fijas: nadie se queda sin poder pedir.
+// Consulta a la IA del chat. Si no está activada o falla, el chat sigue con las reglas fijas: nadie se
+// queda sin poder pedir.
 import { readAssistantResponse, buildUserMessage, type AssistantTurn } from "./aiAssistant";
 import type { DraftLine } from "./orderParser";
 import { money, priceParts, getSaleModes } from "./pricing";
@@ -9,30 +9,45 @@ export interface PastTurn {
   role: "user" | "assistant";
   content: string;
 }
+/** Quien llama al modelo (ver gemini.ts). Devuelve la respuesta ya convertida de JSON, sin validar. */
+export type AskModel = (request: { message: string; past: PastTurn[]; signal: AbortSignal }) => Promise<unknown>;
 
-const TIMEOUT_MS = 30_000;
-export const assistantUrl = () => process.env.NEXT_PUBLIC_ASISTENTE_URL ?? "";
+const TIMEOUT_MS = 20_000;
+export const assistantEnabled = () => process.env.NEXT_PUBLIC_ASISTENTE === "gemini";
+
+/** La biblioteca de la IA se baja recién cuando alguien escribe. */
+let loading: Promise<AskModel> | null = null;
+export function loadAssistant(products: Products): Promise<AskModel> {
+  loading ??= import("./gemini")
+    .then((m) => m.createGemini(products))
+    .catch((error) => {
+      loading = null; // si falló la descarga, se reintenta en el próximo mensaje
+      throw error;
+    });
+  return loading;
+}
 
 export async function askAssistant(
-  url: string,
+  ask: AskModel | Promise<AskModel>,
   message: string,
   draft: DraftLine[],
   past: PastTurn[],
-  products: Products,
-  request: typeof fetch = fetch
+  products: Products
 ): Promise<AssistantTurn | null> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(new Error("la IA tardó demasiado"));
+    }, TIMEOUT_MS);
+  });
   try {
-    const response = await request(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...JSON.parse(buildUserMessage(draft, message)), anteriores: past }),
-      signal: abort.signal,
-    });
-    if (!response.ok) return null;
-    return readAssistantResponse(await response.json(), draft, products);
-  } catch {
+    const request = async () =>
+      (await ask)({ message: buildUserMessage(draft, message), past, signal: abort.signal });
+    return readAssistantResponse(await Promise.race([request(), tooLong]), draft, products);
+  } catch (error) {
+    console.warn("El asistente con IA no respondió; se usan las reglas.", error);
     return null;
   } finally {
     clearTimeout(timer);

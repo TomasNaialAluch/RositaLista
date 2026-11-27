@@ -35,25 +35,26 @@ El mismo chat hace de carnicero (`lib/advisor.ts`): calcula cuánto llevar segú
 sugiere acompañamientos y pregunta si el pedido está completo. Porciones, margen y recetas se editan en
 `src/data/asesor.json`. Las cantidades nunca bajan de lo que se puede vender y nada se agrega sin confirmar.
 
-## Asistente con IA
+## Asistente con IA (Gemini)
 
 - `src/ai/asistente.json` y `src/data/asesor.json` — comportamiento, formato de respuesta y bases del carnicero.
-- `../functions/` — servidor (Cloud Function `asistente`): arma las instrucciones, limita el uso y llama a la
-  API de Claude. La clave es un secreto del proyecto, nunca va en el código ni en la página.
-- `src/lib/assistantClient.ts` — la página la consulta en `/api/asistente`, valida la respuesta y, si falla, sigue
-  con las reglas fijas. En desarrollo no hay servidor: se usan las reglas.
+- `src/lib/gemini.ts` — llama a Gemini (`gemini-3.5-flash-lite`) con Firebase AI Logic: sin servidor propio,
+  sin clave en la página y sin tarjeta (plan Spark, dentro del cupo gratis).
+- `src/lib/assistantClient.ts` — valida cada respuesta contra el catálogo; si la IA falla, sigue con las reglas.
 
-Para ponerlo en marcha (proyecto `rosita-lista`, requiere el plan Blaze):
+Plan gratis: Google usa lo que se escribe para mejorar sus productos y puede revisarlo una persona, así que al
+chat no se le mandan datos personales (nombre y dirección van solo en el checkout). Condiciones:
+https://ai.google.dev/gemini-api/terms#unpaid-services
 
-```
-firebase functions:secrets:set ANTHROPIC_API_KEY
-firebase deploy --only functions,firestore:rules
-firebase deploy --only hosting
-```
+Para activarlo en el proyecto `rosita-lista`:
 
-Opcionales (en `functions/.env`): `ASISTENTE_MODELO` (por defecto `claude-haiku-5-5`),
-`ASISTENTE_LIMITE_POR_PERSONA` (40 por día) y `ASISTENTE_LIMITE_DIARIO` (500). Si cambian precios o productos,
-hay que volver a publicar la función.
+1. Consola → AI Services → AI Logic → "Get started" → **Gemini Developer API**.
+2. Consola → App Check: registrar la app web con **reCAPTCHA Enterprise**.
+3. En `.env.production`: `NEXT_PUBLIC_ASISTENTE=gemini` y `NEXT_PUBLIC_RECAPTCHA_SITE_KEY=...`.
+4. `firebase deploy --only hosting`.
+
+Para probar en la computadora, copiar esas dos variables a `.env.local` (junto con las de Firebase) y registrar
+en App Check el token de depuración que aparece en la consola del navegador.
 
 ## Cuentas
 

@@ -1,5 +1,4 @@
 // Cuentas reales: Firebase Authentication + Firestore. Se carga solo si hay configuración.
-import { initializeApp } from "firebase/app";
 import {
   GoogleAuthProvider,
   connectAuthEmulator,
@@ -13,6 +12,7 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getFirestore, onSnapshot, setDoc } from "firebase/firestore";
+import { sharedApp } from "../firebaseApp";
 import { AccountError, type AccountBackend } from "./backend";
 
 /** Colección propia de la lista de precios, separada de otras apps del mismo proyecto. */
@@ -51,7 +51,7 @@ async function friendly(action: () => Promise<unknown>): Promise<void> {
 
 export function createFirebaseBackend(config: FirebaseConfig): AccountBackend {
   const { emulator, ...options } = config;
-  const app = initializeApp(options);
+  const app = sharedApp(options);
   const auth = getAuth(app);
   const db = getFirestore(app);
   if (emulator) {
