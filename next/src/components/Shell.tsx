@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import asadoOrder from "@/data/asadoOrder.json";
 import { applyAsadoOrder, reorderForAsado } from "@/lib/asado";
+import { setupAccounts } from "@/lib/account/setup";
 import { initCart } from "@/lib/cartStore";
 import { startPersisting } from "@/lib/persist";
 import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
+import { AccountSheet } from "./account/AccountSheet";
 import { AsadoButton, AsadoChips, AsadoOverlays } from "./asado/AsadoUi";
 import { useAsado } from "./asado/useAsado";
 import { Cart } from "./cart/Cart";
@@ -41,6 +43,7 @@ export function Shell({ config, products }: { config: Config; products: Products
 
   // Se restaura el pedido guardado recién en el cliente, para no chocar con el HTML estático.
   useEffect(() => startPersisting(products), [products]);
+  useEffect(() => setupAccounts(), []);
 
   const catKeys = Object.keys(products);
 
@@ -120,6 +123,7 @@ export function Shell({ config, products }: { config: Config; products: Products
       <Orbe categories={products} onSelectCategory={goToCategory} />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />
       <ChatAssistant products={products} step={chatStep} onStep={setChatStep} />
+      <AccountSheet products={products} />
     </>
   );
 }

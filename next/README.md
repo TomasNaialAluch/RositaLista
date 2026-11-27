@@ -45,6 +45,16 @@ sugiere acompañamientos y pregunta si el pedido está completo. Porciones, marg
 El esquema sigue el formato de salidas estructuradas de la API de Claude (`output_config.format`). Falta el
 servidor que llame al modelo: la clave no puede ir en el sitio estático. Hoy el chat usa `orderParser.ts`.
 
+## Cuentas
+
+Comprar no pide cuenta. Con cuenta: favoritos, historial de pedidos para repetir y recetas guardadas.
+
+- `src/lib/account/` — datos (`data.ts`), estado (`store.ts`) y dos formas de guardarlos: Firebase y un modo de
+  prueba local que solo existe en desarrollo.
+- Para usar Firebase: copiar `.env.example` como `.env.local`, activar en la consola Authentication (correo y
+  Google) y agregar el bloque de `firebase/firestore.rules.fragmento` a las reglas del proyecto.
+- Las reglas no están en `firebase.json` a propósito: publicarlas reemplazaría las de otras apps del proyecto.
+
 ## Diferencias a propósito
 
 - El pedido se guarda en el navegador (se descarta si cambian los precios).

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { addRecipe } from "@/lib/account/data";
+import { updateData, useAccount, withAccount } from "@/lib/account/store";
 import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
 import { getAllEntries, getConfig } from "@/lib/cartStore";
 import { openCart } from "@/lib/cartUi";
@@ -50,6 +52,7 @@ export function ChatAssistant({
   const [offer, setOffer] = useState<Omit<Advice, "text" | "memory"> | null>({ replies: STARTERS });
   const [wantsMore, setWantsMore] = useState(false);
   const memory = useRef<Memory>({});
+  const account = useAccount();
   const nextId = useRef(1);
   const panelRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -98,12 +101,14 @@ export function ChatAssistant({
   function acceptProposal(said: string) {
     if (!offer?.proposal) return;
     add(offer.proposal);
-    setOffer(offer.extras?.length ? { extras: offer.extras } : null);
+    const { extras, recipe } = offer;
+    setOffer(extras?.length || recipe ? { extras, recipe } : null);
     say(msg("user", said), msg("bot", "¡Anotado!"));
   }
 
   function declineProposal(said: string) {
-    setOffer({ replies: STARTERS });
+    // La receta se puede guardar aunque no lleve la carne ahora.
+    setOffer({ replies: STARTERS, recipe: offer?.recipe });
     say(msg("user", said), msg("bot", "Dale, no lo agrego. ¿Qué más preparamos?"));
   }
 
@@ -272,6 +277,26 @@ export function ChatAssistant({
                       <button type="button" className="chat-choice" onClick={() => declineProposal("No, gracias")}>
                         No, gracias
                       </button>
+                    </div>
+                  )}
+                  {offer.recipe && account.status !== "off" && (
+                    <div className="chat-choices">
+                      {account.data.recipes.some((r) => r.id === offer.recipe!.id) ? (
+                        <p className="chat-saved">🔖 Receta guardada en tu cuenta</p>
+                      ) : (
+                        <button
+                          type="button"
+                          className="chat-choice chat-choice--soft"
+                          onClick={() => {
+                            const recipe = offer.recipe!;
+                            withAccount("Ingresá o creá una cuenta para guardar la receta.", () =>
+                              updateData((d) => addRecipe(d, recipe))
+                            );
+                          }}
+                        >
+                          🔖 Guardar receta
+                        </button>
+                      )}
                     </div>
                   )}
                   {!!offer.extras?.length && (

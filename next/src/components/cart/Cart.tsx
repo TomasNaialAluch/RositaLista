@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { addOrder, toSavedItem } from "@/lib/account/data";
+import { updateData } from "@/lib/account/store";
 import {
   OTRO_BARRIO,
   createTicket,
@@ -110,7 +112,10 @@ export function Cart() {
     if (!nameOk || !addressOk || !barrioOk || !otroOk) {
       e.preventDefault();
       if (nameOk && addressOk) (!barrioOk ? barrioBtnRef : otroRef).current?.focus();
+      return;
     }
+    // Con cuenta, el pedido queda en el historial para repetirlo.
+    updateData((d) => addOrder(d, getAllEntries().map(toSavedItem), getGrandTotal(), Date.now()));
   }
 
   return (

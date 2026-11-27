@@ -2,6 +2,7 @@
 // Todo sale de data/asesor.json + products.json, sin IA. Nunca agrega nada solo: propone y el
 // cliente confirma. Las cantidades siempre respetan lo mínimo que se puede vender.
 import asesor from "@/data/asesor.json";
+import { toSavedItem, type SavedRecipe } from "./account/data";
 import { parseOrder, type Choice, type DraftLine } from "./orderParser";
 import { getMode, money } from "./pricing";
 import { DEFAULT_OPTION } from "./preparation";
@@ -26,6 +27,8 @@ export interface Advice {
   replies?: string[];
   /** Cortes propuestos, que solo entran al pedido si el cliente acepta. */
   proposal?: DraftLine[];
+  /** Receta que se puede guardar en la cuenta. */
+  recipe?: SavedRecipe;
   /** Agregados sueltos: tocar uno lo suma. */
   extras?: Choice[];
   memory: Memory;
@@ -127,12 +130,17 @@ export function recipeAdvice(products: Products, recipe: Recipe, count?: number)
   const quantity = sale.minimum
     ? `Para ${people(diners)} te alcanzaba con menos, pero ${sale.minimum}: llevás ${lineText(sale.line)}, que rinde para unas ${yields}.`
     : `Para ${people(diners)}: ${lineText(sale.line)} (con un poco de margen).`;
+  const body = [quantity, `Además: ${recipe.ademas}.`, ...recipe.pasos.map((p, i) => `${i + 1}. ${p}`)];
   return {
+    recipe: {
+      id: recipe.id,
+      title: recipe.nombre,
+      text: body.join("\n"),
+      items: [toSavedItem({ ...sale.line, category: sale.line.catKey, product: sale.line.item })],
+    },
     text: [
       `🍽️ ${recipe.nombre}`,
-      quantity,
-      `Además: ${recipe.ademas}.`,
-      ...recipe.pasos.map((p, i) => `${i + 1}. ${p}`),
+      ...body,
       `${money(proposalTotal([sale.line]))} aprox. ¿Te agrego la carne?${count ? "" : " Si son otra cantidad, decime cuántos."}`,
     ].join("\n"),
     proposal: [sale.line],

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { favoriteKey, toggleFavorite } from "@/lib/account/data";
+import { updateData, useAccount, withAccount, getAccount } from "@/lib/account/store";
 import { useCart } from "@/lib/cartStore";
 import { DEFAULT_OPTION, hasChoice } from "@/lib/preparation";
 import { getSaleModes, priceParts } from "@/lib/pricing";
@@ -44,6 +46,27 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
   const root = grid ? "rc-card" : "rl-row";
 
   const modes = getSaleModes(item);
+  const account = useAccount();
+  const favKey = favoriteKey(catKey, item.name);
+  const isFavorite = account.data.favorites.includes(favKey);
+  const favorite = account.status !== "off" && (
+    <button
+      type="button"
+      className="fav-btn"
+      aria-pressed={isFavorite}
+      aria-label={isFavorite ? `Quitar ${item.name} de favoritos` : `Guardar ${item.name} en favoritos`}
+      onClick={(e) => {
+        e.stopPropagation();
+        withAccount("Ingresá o creá una cuenta para guardar tus favoritos.", () => {
+          // Si recién entra y ya lo tenía guardado, no se lo saca.
+          if (account.status !== "user" && getAccount().data.favorites.includes(favKey)) return;
+          updateData((d) => toggleFavorite(d, favKey));
+        });
+      }}
+    >
+      {isFavorite ? "♥" : "♡"}
+    </button>
+  );
   const hasMultipleCombos = modes.length > 1 || hasChoice(item);
 
   const [flow, setFlow] = useState<Flow>(null);
@@ -72,6 +95,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
     pulsing && `${root}--pulse`,
     hasMultipleCombos && primary && `${root}--tappable`,
     entering && `${root}--entering`,
+    grid && account.status !== "off" && "rc-card--fav",
     selection && grid && selection.isSelected(item) && "rc-card--selected",
   ]
     .filter(Boolean)
@@ -175,7 +199,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
 
   function onRootClick(e: React.MouseEvent) {
     if (selection || !hasMultipleCombos || !primary) return;
-    if ((e.target as HTMLElement).closest(`.${p}-stepper, .${p}-add-btn`)) return;
+    if ((e.target as HTMLElement).closest(`.${p}-stepper, .${p}-add-btn, .fav-btn`)) return;
     setDetailOpen(true);
   }
 
@@ -241,12 +265,14 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
       <div className={className} data-item-name={item.name} onClick={onRootClick}>
         {grid ? (
           <>
+            {favorite}
             {info}
             <div className="rc-action">{action}</div>
           </>
         ) : (
           <>
             <div className="rl-info">{info}</div>
+            {favorite}
             <div className="rl-action">{action}</div>
           </>
         )}

@@ -1,0 +1,14 @@
+// Reglas de las cuentas de la lista de precios. NO es un archivo completo a propósito: el proyecto de
+// Firebase puede tener reglas de otras apps y publicar un archivo las reemplaza todas. Este bloque se
+// agrega dentro de `match /databases/{database}/documents { ... }` junto a las reglas existentes.
+
+match /listaUsuarios/{userId} {
+  // Cada persona lee y escribe solamente su propio documento.
+  allow read: if request.auth != null && request.auth.uid == userId;
+  allow create, update: if request.auth != null && request.auth.uid == userId
+    && request.resource.data.keys().hasOnly(['favorites', 'recipes', 'orders'])
+    && request.resource.data.favorites is list && request.resource.data.favorites.size() <= 200
+    && request.resource.data.recipes is list && request.resource.data.recipes.size() <= 50
+    && request.resource.data.orders is list && request.resource.data.orders.size() <= 20;
+  allow delete: if false;
+}
