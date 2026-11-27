@@ -9,7 +9,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { handle, type ModelRequest, type ModelResult } from "./handler";
 
 const apiKey = defineSecret("ANTHROPIC_API_KEY");
-const model = defineString("ASISTENTE_MODELO", { default: "claude-opus-5-5" });
+const model = defineString("ASISTENTE_MODELO", { default: "claude-haiku-5-5" });
 // Topes de gasto: consultas por persona y totales por día.
 const perClient = defineInt("ASISTENTE_LIMITE_POR_PERSONA", { default: 40 });
 const perDay = defineInt("ASISTENTE_LIMITE_DIARIO", { default: 500 });
@@ -34,12 +34,16 @@ async function consumeQuota(clientId: string): Promise<boolean> {
 
 async function callModel({ system, schema, messages }: ModelRequest): Promise<ModelResult> {
   const client = new Anthropic({ apiKey: apiKey.value(), timeout: 25_000, maxRetries: 1 });
+  const name = model.value();
+  // En los modelos que lo admiten, si declinan un pedido la API lo reintenta con otro en la misma
+  // llamada. Haiku no tiene ese reintento: ahí la página sigue con las reglas fijas.
+  const fallback = /^claude-(opus-5|sonnet-5-5|fable-5)/.test(name)
+    ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+    : {};
   const response = await client.beta.messages.create({
-    model: model.value(),
+    model: name,
     max_tokens: 4000,
-    // Si el modelo declina un pedido, la API lo reintenta con otro dentro de la misma llamada.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    ...fallback,
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages,
     output_config: { effort: "low", format: { type: "json_schema", schema: schema as Record<string, unknown> } },

@@ -51,7 +51,7 @@ firebase deploy --only functions,firestore:rules
 firebase deploy --only hosting
 ```
 
-Opcionales (en `functions/.env`): `ASISTENTE_MODELO` (por defecto `claude-opus-5-5`),
+Opcionales (en `functions/.env`): `ASISTENTE_MODELO` (por defecto `claude-haiku-5-5`),
 `ASISTENTE_LIMITE_POR_PERSONA` (40 por día) y `ASISTENTE_LIMITE_DIARIO` (500). Si cambian precios o productos,
 hay que volver a publicar la función.
 
