@@ -45,6 +45,24 @@ describe("recetas", () => {
     expect(a.text).toContain("mínimo por kilo es 3 kg");
     expect(a.text).toContain("rinde para unas 7");
   });
+  it("arroz con pollo: receta con la carne justa, pedida de distintas formas", () => {
+    for (const text of ["quiero hacer un arroz con pollo", "arroz con pollo", "receta de arroz con pollo"]) {
+      const a = ask(text)!;
+      expect(a.text, text).toContain("arroz, cebolla");
+      expect(short(a.proposal), text).toEqual(["Pata / Muslo|kilo|2"]);
+    }
+  });
+  it("si hace falta menos que el mínimo lo avisa, y recalcula al decir cuántos son", () => {
+    const first = ask("voy a hacer arroz con pollo")!;
+    const second = ask("somos 2", first.memory)!;
+    expect(short(second.proposal)).toEqual(["Pata / Muslo|kilo|1"]);
+    expect(second.text).toContain("mínimo por kilo es 1 kg");
+  });
+  it("poco chorizo para un guiso se vende suelto", () => {
+    expect(short(ask("receta de guiso de lentejas con chorizo para 4")!.proposal)).toEqual([
+      "Chorizo Puro Cerdo|unidad|3",
+    ]);
+  });
   it("sin cantidad de personas calcula para 4 y lo pregunta", () => {
     const a = ask("como hago una bondiola al horno?")!;
     expect(short(a.proposal)).toEqual(["Bondiola|unidad|1"]);

@@ -15,6 +15,58 @@
   },
   "recetas": [
     {
+      "id": "arroz-pollo",
+      "nombre": "Arroz con pollo",
+      "claves": ["arroz", "pollo"],
+      "producto": "Pata / Muslo",
+      "kgPorPersona": 0.3,
+      "ademas": "arroz, cebolla, morrón, zanahoria, arvejas y caldo",
+      "pasos": [
+        "Dorá el pollo en una olla y reservalo.",
+        "Rehogá las verduras, sumá el arroz y el caldo caliente.",
+        "Volvé a poner el pollo y cociná 20 minutos, hasta que no quede rosado."
+      ]
+    },
+    {
+      "id": "wok-pollo",
+      "nombre": "Wok de pollo con verduras",
+      "claves": ["wok", "salteado", "pollo", "verdura"],
+      "producto": "Suprema",
+      "kgPorPersona": 0.2,
+      "ademas": "cebolla, morrón, zanahoria, zapallito y salsa de soja",
+      "pasos": [
+        "Cortá la suprema en tiras y salteala a fuego fuerte.",
+        "Cuando no quede rosada, sumá las verduras.",
+        "Terminá con la salsa de soja unos minutos."
+      ]
+    },
+    {
+      "id": "pastel-papa",
+      "nombre": "Pastel de papa",
+      "claves": ["pastel", "papa", "picada"],
+      "producto": "Picada Especial",
+      "kgPorPersona": 0.2,
+      "ademas": "papas, cebolla, huevo duro, leche y queso",
+      "pasos": [
+        "Hacé un puré con las papas y la leche.",
+        "Dorá la cebolla con la carne y sumá el huevo picado.",
+        "Armá en fuente, cubrí con puré y queso, y gratiná."
+      ]
+    },
+    {
+      "id": "lentejas",
+      "nombre": "Guiso de lentejas con chorizo",
+      "claves": ["lenteja", "guiso", "chorizo"],
+      "producto": "Chorizo Puro Cerdo",
+      "kgPorPersona": 0.1,
+      "ademas": "lentejas, cebolla, morrón, puré de tomate, papas y caldo",
+      "pasos": [
+        "Dorá el chorizo en rodajas.",
+        "Sumá las verduras y el tomate.",
+        "Agregá lentejas y caldo, y cociná 40 minutos a fuego bajo."
+      ]
+    },
+    {
       "id": "vacio-parrilla",
       "nombre": "Vacío a la parrilla",
       "claves": ["vacio", "parrilla"],

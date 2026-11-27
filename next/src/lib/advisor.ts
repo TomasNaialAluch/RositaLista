@@ -49,7 +49,10 @@ function sellable(products: Products, name: string, kg: number, preparacion = DE
   const ref = find(products, name);
   if (!ref) return null;
   const kilo = getMode(ref.item, "kilo");
-  if (kilo) {
+  const piece = getMode(ref.item, "unidad");
+  // Chorizos y similares se venden sueltos: si hace falta menos que el mínimo por kilo, van contados.
+  const loose = !!piece && piece.pesoAproxKg! < 0.5 && !!kilo && kg < kilo.minQty;
+  if (kilo && !loose) {
     const qty = Math.max(kilo.minQty, Math.ceil(kg - 1e-9));
     const line: DraftLine = { ...ref, mode: "kilo", qty, preparacion };
     return { line, kg: qty, minimum: kg < kilo.minQty ? `el mínimo por kilo es ${kilo.minQty} kg` : null };
@@ -60,7 +63,7 @@ function sellable(products: Products, name: string, kg: number, preparacion = DE
   return {
     line,
     kg: qty * unit.pesoAproxKg!,
-    minimum: kg < unit.pesoAproxKg! ? `se vende por pieza entera de ~${unit.pesoAproxKg} kg` : null,
+    minimum: !loose && kg < unit.pesoAproxKg! ? `se vende por pieza entera de ~${unit.pesoAproxKg} kg` : null,
   };
 }
 
@@ -153,6 +156,7 @@ export function readPeople(plain: string): number | undefined {
   return undefined;
 }
 
+const COOK = /\b(?:hacer|hago|hacemos|cocinar|cocino|preparar|preparo)\b/;
 const RECIPE = /\breceta|\bcomo (?:hago|cocino|preparo|se hace|se cocina|puedo hacer)\b/;
 // "un asado" es la comida; "asado del medio" o "2 kg de asado" es el corte.
 const ASADO = /\b(?:un|el|para|hacer|hacemos|tengo) asado\b(?! del)|\bparrillada\b|^asado(?= para\b| somos\b|$)/;
@@ -226,8 +230,16 @@ export function advise(text: string, products: Products, memory: Memory, draft: 
     return { ...intro, text: "Tengo estas recetas. ¿Cuál te tienta?" };
   }
 
-  // Si nombra cortes, es un pedido (la mención a "un asado" no cuenta como corte).
+  // "Quiero hacer un arroz con pollo" (o solo el nombre del plato) también pide la receta.
   const order = parseOrder(plain.replace(ASADO, " "), products, draft);
+  const named = recetas.find((r) => plain.includes(normalize(r.nombre)));
+  if (!ASADO.test(plain) && !order.lines.length && (named || (COOK.test(plain) && dishes.length))) {
+    if (named) return recipeAdvice(products, named, count);
+    if (dishes.length === 1) return recipeAdvice(products, dishes[0], count);
+    return pickRecipe(dishes, { people: count });
+  }
+
+  // Si nombra cortes, es un pedido (la mención a "un asado" no cuenta como corte).
   if (order.lines.length || order.questions.length) return null;
 
   const wantsAsado = ASADO.test(plain) || (memory.waiting === "topic" && /\basado\b|\bparrilla\b/.test(plain));
@@ -238,7 +250,9 @@ export function advise(text: string, products: Products, memory: Memory, draft: 
     const topic = wantsAsado ? "asado" : dishes.length ? plain : memory.topic;
     if (!count) return askPeople({ topic });
     if (topic === "asado") return asadoPlan(products, count);
-    const options = topic ? matchRecipes(topic) : [];
+    // Si ya veníamos hablando de una receta ("somos 2"), se recalcula esa misma.
+    const current = recetas.find((r) => r.nombre === topic);
+    const options = current ? [current] : topic ? matchRecipes(topic) : [];
     if (options.length === 1) return recipeAdvice(products, options[0], count);
     if (options.length > 1) return pickRecipe(options, { people: count });
     return askTopic(count);
