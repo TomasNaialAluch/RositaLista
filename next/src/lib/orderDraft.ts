@@ -46,6 +46,22 @@ export function cartLines(): DraftLine[] {
     .map((e) => ({ catKey: e.category, item: e.product, mode: e.mode, qty: e.qty, preparacion: e.preparacion }));
 }
 
+/** Lo que `after` saca o achica respecto de `before`. */
+export function removedLines(before: DraftLine[], after: DraftLine[]): DraftLine[] {
+  return before.flatMap((l) => {
+    const left = after.find((a) => lineKey(a) === lineKey(l))?.qty ?? 0;
+    return left < l.qty ? { ...l, qty: l.qty - left } : [];
+  });
+}
+
+/** De `lines`, lo que sigue estando en `current` (nunca más de lo que hay). */
+export function stillThere(lines: DraftLine[], current: DraftLine[]): DraftLine[] {
+  return lines.flatMap((l) => {
+    const qty = Math.min(l.qty, current.find((c) => lineKey(c) === lineKey(l))?.qty ?? 0);
+    return qty > 0 ? { ...l, qty } : [];
+  });
+}
+
 /**
  * Lleva al carrito lo que cambió entre `before` y `after`. Se aplica solo la diferencia, así no se pisa
  * lo que se haya sumado desde las tarjetas mientras la IA contestaba.

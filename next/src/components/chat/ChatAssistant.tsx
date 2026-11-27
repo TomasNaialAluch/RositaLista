@@ -2,19 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addRecipe } from "@/lib/account/data";
+import { planAsado, type AsadoState } from "@/lib/asadoChat";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
 import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
 import { askAssistant, assistantEnabled, loadAssistant, turnText, type PastTurn } from "@/lib/assistantClient";
 import type { AssistantTurn } from "@/lib/aiAssistant";
 import { toSavedItem } from "@/lib/account/data";
-import { getConfig, getTicketOrder, getTotalKg, useCart } from "@/lib/cartStore";
+import { getActiveTicketId, getConfig, getTicket, getTicketEntries, getTicketOrder, getTotalKg, useCart } from "@/lib/cartStore";
 import { countToday, isClosed, MESSAGES, NO_USAGE, register, shouldNudge, usedToday } from "@/lib/chatBudget";
 import { openCart } from "@/lib/cartUi";
-import { applyOrderChanges, cartLines, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
-import { parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
+import { applyOrderChanges, cartLines, describeLine, draftTotals, lineKey, mergeLines, removedLines, stillThere } from "@/lib/orderDraft";
+import { amountText, parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
 import { DEFAULT_OPTION } from "@/lib/preparation";
 import { money } from "@/lib/pricing";
 import { normalize } from "@/lib/search";
+import { applyTicketCommand, readTicketCommand } from "@/lib/ticketChat";
 import type { Products } from "@/lib/types";
 import { useDialog } from "@/lib/useDialog";
 
@@ -30,7 +32,10 @@ type PendingQuestion = Question & { id: number };
 const CONFIRM = /^(si|sip|dale|ok|okey|confirmo|confirmar|confirmado|completo|perfecto|listo|de una|esta bien|esta completo)( si| dale| confirmo| esta completo| agregalo| agrega)?$/;
 const DECLINE = /^(no|nop|no gracias|todavia no|no todavia|falta|no esta completo)( gracias)?$/;
 const ACCEPT_ADD = /^(si )?(agregalo|agregala|agrega|sumalo|sumala)$/;
-const REMOVE = /^(saca|sacame|sacar|quita|quitame|quitar|borra|borrame|borrar|elimina|eliminar)\b/;
+const REMOVE = /^(saca|sacame|sacar|quita|quitame|quitar|borra|borrame|borrar|elimina|eliminar)(lo|la|los|las|melo|mela|melos|melas)?\b/;
+const COMPLAINT = /\b(agregaste (mal|cualquier cosa)|deshace|deshacelo)\b/;
+const ACCEPT_CHANGE = /^(si )?(sacalo|sacalos|sacala|borralo|borralos|hacelo|cambialo)$/;
+const lineList = (lines: DraftLine[]) => lines.map((l) => `• ${amountText(l)} de ${l.item.name}`).join("\n");
 const GREETING =
   "Escribime tu pedido como se lo dirías al carnicero. Por ejemplo: “3 kilos de vacío y una provoleta”. También te digo cuánta carne llevar o te paso una receta.";
 const STARTERS = ["¿Cuánta carne llevo?", "Quiero una receta"];
@@ -60,13 +65,21 @@ export function ChatAssistant({
   const [questions, setQuestions] = useState<PendingQuestion[]>([]);
   const [input, setInput] = useState("");
   // Lo que el asistente está ofreciendo ahora: una propuesta, agregados sueltos o respuestas rápidas.
-  const [offer, setOffer] = useState<Omit<Advice, "text" | "memory"> | null>({ replies: STARTERS });
+  const [offer, setOffer] = useState<(Omit<Advice, "text" | "memory"> & { isAsado?: boolean }) | null>({ replies: STARTERS });
   const [wantsMore, setWantsMore] = useState(false);
   const memory = useRef<Memory>({});
   const account = useAccount();
   const [thinking, setThinking] = useState(false);
   const past = useRef<PastTurn[]>([]);
   const usage = useRef(NO_USAGE);
+  // Un cambio que saca cosas del carrito no se aplica hasta que el cliente dice que sí.
+  const [change, setChange] = useState<{ before: DraftLine[]; after: DraftLine[] } | null>(null);
+  const asado = useRef<AsadoState>({});
+  /** Lo último que se sumó desde el chat, para poder sacarlo sin tocar el resto. */
+  const lastAdded = useRef<{ ticket: string; lines: DraftLine[]; asado: boolean }>({ ticket: "", lines: [], asado: false });
+  const remember = (user: string, assistant: string) => {
+    past.current = [...past.current, { role: "user" as const, content: user }, { role: "assistant" as const, content: assistant }].slice(-6);
+  };
   const nextId = useRef(1);
   const panelRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -102,6 +115,8 @@ export function ChatAssistant({
     memory.current = {};
     past.current = [];
     usage.current = NO_USAGE;
+    asado.current = {};
+    setChange(null);
     onStep("closed");
     openCart();
   }
@@ -120,10 +135,41 @@ export function ChatAssistant({
 
   function acceptProposal(said: string) {
     if (!offer?.proposal) return;
-    add(offer.proposal);
-    const { extras, recipe } = offer;
+    const { extras, recipe, proposal, isAsado } = offer;
+    const ticket = getActiveTicketId();
+    // Un asado recalculado reemplaza al que se había sumado antes, no se acumula.
+    const replaced = isAsado && lastAdded.current.asado && lastAdded.current.ticket === ticket
+      ? stillThere(lastAdded.current.lines, cartLines())
+      : [];
+    applyOrderChanges(replaced, []);
+    add(proposal);
+    lastAdded.current = { ticket, lines: proposal, asado: !!isAsado };
     setOffer(extras?.length || recipe ? { extras, recipe } : null);
-    say(msg("user", said), msg("bot", "¡Anotado!"));
+    say(msg("user", said), msg("bot", replaced.length ? "¡Anotado! Reemplacé el asado de antes." : "¡Anotado!"));
+  }
+
+  /** Muestra qué se sacaría y espera el sí. */
+  function askChange(before: DraftLine[], after: DraftLine[]) {
+    const out = removedLines(before, after);
+    const added = removedLines(after, before);
+    setChange({ before, after });
+    setOffer(null);
+    say(
+      msg(
+        "bot",
+        [`¿Saco esto de tu pedido?\n${lineList(out)}`, ...(added.length ? [`Y sumo:\n${lineList(added)}`] : [])].join("\n")
+      )
+    );
+  }
+
+  function resolveChange(accept: boolean, said: string) {
+    if (!change) return;
+    say(msg("user", said), msg("bot", accept ? "Listo, ya lo cambié." : "Dale, lo dejo como estaba."));
+    if (accept) {
+      progressed();
+      applyOrderChanges(change.before, change.after);
+    }
+    setChange(null);
   }
 
   function declineProposal(said: string) {
@@ -135,7 +181,8 @@ export function ChatAssistant({
   function addExtra(choice: Choice) {
     add([choice.line]);
     const extras = offer?.extras?.filter((e) => e.label !== choice.label) ?? [];
-    setOffer(extras.length ? { extras } : null);
+    // Si todavía hay una propuesta esperando, se mantiene.
+    setOffer(offer?.proposal ? { ...offer, extras } : extras.length ? { extras } : null);
     say(msg("user", choice.label), msg("bot", "¡Sumado!"));
   }
 
@@ -155,13 +202,11 @@ export function ChatAssistant({
   /** Aplica lo que respondió la IA (ya validado contra el catálogo). */
   function applyTurn(text: string, turn: AssistantTurn) {
     if (turn.intent === "confirmar" && turn.draft.length > 0 && !turn.questions.length) return confirm();
+    const removes = removedLines(draft, turn.draft).length > 0;
     const answerText = turnText(turn);
-    past.current = [
-      ...past.current,
-      { role: "user" as const, content: text },
-      { role: "assistant" as const, content: turn.reply },
-    ].slice(-6);
-    applyOrderChanges(draft, turn.draft); // `draft` es el pedido que se le mandó a la IA
+    // La IA tiene que acordarse de lo que propuso, no solo de la frase.
+    remember(text, turn.proposal.length ? `${turn.reply}\nPropuse:\n${lineList(turn.proposal)}` : turn.reply);
+    if (!removes) applyOrderChanges(draft, turn.draft); // `draft` es el pedido que se le mandó a la IA
     setQuestions(turn.questions.map((q) => ({ ...q, id: nextId.current++ })));
     const recipe = turn.recipe && {
       id: `ia-${normalize(turn.recipe.title).replace(/[^a-z0-9]+/g, "-")}`,
@@ -184,6 +229,11 @@ export function ChatAssistant({
     const limit = isClosed(usage.current, usedToday())
       ? turn.draft.length ? MESSAGES.cierreConPedido : MESSAGES.cierre
       : shouldNudge(usage.current) ? MESSAGES.aviso : null;
+    if (removes) {
+      askChange(draft, turn.draft); // la respuesta de la IA puede decir que ya lo sacó: no se muestra
+      if (limit) say(msg("bot", limit));
+      return;
+    }
     say(msg("bot", answerText), ...(limit ? [msg("bot", limit)] : []));
   }
 
@@ -207,6 +257,12 @@ export function ChatAssistant({
     const user = msg("user", text);
     const plain = normalize(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
 
+    if (change) {
+      if (CONFIRM.test(plain) || ACCEPT_CHANGE.test(plain)) return resolveChange(true, text);
+      if (DECLINE.test(plain)) return resolveChange(false, text);
+      setChange(null); // sigue con otra cosa: no se saca nada
+    }
+
     if (offer?.proposal) {
       if (CONFIRM.test(plain) || ACCEPT_ADD.test(plain)) return acceptProposal(text);
       if (DECLINE.test(plain)) return declineProposal(text);
@@ -218,17 +274,61 @@ export function ChatAssistant({
     }
     if (draft.length > 0 && DECLINE.test(plain)) return askMore(text);
 
-    if (REMOVE.test(plain)) {
+    // "Borralo", "me agregaste cualquier cosa": se refiere a lo último que sumó el chat, no a todo.
+    const everything = REMOVE.test(plain) && /\btodo\b/.test(plain);
+    if (REMOVE.test(plain) || COMPLAINT.test(plain)) {
       const target = parseOrder(plain.replace(REMOVE, ""), products);
       const names = new Set(
         [...target.lines, ...target.questions.flatMap((q) => q.choices.map((c) => c.line))].map((l) => l.item.name)
       );
-      const kept = draft.filter((l) => !names.has(l.item.name));
-      applyOrderChanges(draft, kept);
-      setQuestions((qs) => qs.filter((q) => !q.choices.some((c) => names.has(c.line.item.name))));
-      say(user, msg("bot", kept.length < draft.length ? "Listo, lo saqué." : "No encontré ese corte en tu pedido."));
+      if (names.size) {
+        const kept = draft.filter((l) => !names.has(l.item.name));
+        applyOrderChanges(draft, kept);
+        setQuestions((qs) => qs.filter((q) => !q.choices.some((c) => names.has(c.line.item.name))));
+        say(user, msg("bot", kept.length < draft.length ? "Listo, lo saqué." : "No encontré ese corte en tu pedido."));
+        return;
+      }
+      const recent = lastAdded.current.ticket === getActiveTicketId() ? stillThere(lastAdded.current.lines, draft) : [];
+      const out = everything ? draft : recent;
+      say(user);
+      if (!out.length) {
+        say(msg("bot", "Decime qué corte saco. Si querés vaciar este pedido, escribí “borrá todo”."));
+        return;
+      }
+      const rest = draft.flatMap((l) => {
+        const qty = l.qty - (out.find((o) => lineKey(o) === lineKey(l))?.qty ?? 0);
+        return qty > 0 ? { ...l, qty } : [];
+      });
+      askChange(draft, rest);
       return;
     }
+
+    // Pedidos con nombre y cuentas del asado: los resuelve la página, sin gastar IA.
+    const command = readTicketCommand(text);
+    const notice = command ? applyTicketCommand(command) : null;
+    const plan = planAsado(text, products, asado.current);
+    if (command || plan) {
+      progressed();
+      asado.current = plan?.state ?? asado.current;
+      let planText = plan?.text;
+      // "Otro pedido para Marta con 2 kg de vacío": además de abrirlo, se anota.
+      const extra = command && !plan ? parseOrder(text, products).lines : [];
+      if (extra.length) updateOrder((d) => mergeLines(d, extra));
+      const previous = lastAdded.current;
+      if (plan?.proposal && previous.asado && previous.ticket === getActiveTicketId() && stillThere(previous.lines, cartLines()).length) {
+        planText += "\nSi decís que sí, reemplaza el asado que sumé antes.";
+      }
+      if (plan) {
+        const { proposal, extras, replies } = plan;
+        setOffer({ proposal, extras, replies, isAsado: true });
+        setWantsMore(!proposal);
+      } else setOffer(null);
+      const answers = [notice, extra.length ? `Anoté:\n${lineList(extra)}` : null, planText].flatMap((t) => (t ? t : []));
+      remember(text, answers.join("\n"));
+      say(user, ...answers.map((t) => msg("bot", t)));
+      return;
+    }
+    asado.current = {}; // cambió de tema: lo próximo no recalcula el asado anterior
 
     if (assistantEnabled() && !onlyOrders()) void askAI(text);
     else sendWithRules(text, true);
@@ -307,6 +407,14 @@ export function ChatAssistant({
   const totals = draftTotals(draft);
   const minKg = getConfig().ventaMinimaKg;
   const totalKg = Math.round(getTotalKg() * 10) / 10;
+  const tickets = getTicketOrder();
+  const others = tickets
+    .filter((id) => id !== getActiveTicketId())
+    .map((id) => {
+      const count = getTicketEntries(id).length;
+      return `${getTicket(id).name} (${count} ${count === 1 ? "corte" : "cortes"})`;
+    })
+    .join(", ");
 
   return (
     <div
@@ -414,9 +522,22 @@ export function ChatAssistant({
                 </div>
               )}
 
+              {change && !thinking && (
+                <div className="chat-offer">
+                  <div className="chat-choices">
+                    <button type="button" className="chat-choice chat-choice--primary" onClick={() => resolveChange(true, "Sí, sacalo")}>
+                      Sí, sacar
+                    </button>
+                    <button type="button" className="chat-choice" onClick={() => resolveChange(false, "No, dejalo")}>
+                      No, dejalo
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {draft.length > 0 && (
                 <section className="chat-summary" aria-label="Tu pedido">
-                  <h3>Tu pedido</h3>
+                  <h3>{tickets.length > 1 ? getTicket(getActiveTicketId()).name : "Tu pedido"}</h3>
                   <ul>
                     {draft.map((line) => {
                       const d = describeLine(line);
@@ -446,7 +567,7 @@ export function ChatAssistant({
                   </p>
                   <p className="chat-hint">
                     Ya está en tu carrito. El total puede variar según el peso real de cada pieza.
-                    {getTicketOrder().length > 1 && " Acá ves el pedido activo; los demás están en el carrito."}
+                    {others && ` También tenés: ${others}.`}
                     {totalKg < minKg
                       ? ` Son ${totalKg} kg: con menos de ${minKg} kg el envío se calcula según tu barrio.`
                       : " Envío gratis."}
@@ -467,7 +588,7 @@ export function ChatAssistant({
                 </div>
               ))}
 
-              {!thinking && draft.length > 0 && questions.length === 0 && !offer?.proposal && !wantsMore && (
+              {!thinking && draft.length > 0 && questions.length === 0 && !offer?.proposal && !change && !wantsMore && (
                 <div className="chat-question">
                   <p className="chat-bubble chat-bubble--bot">¿Tu pedido está completo?</p>
                   <button type="button" className="chat-btn chat-btn--primary chat-confirm" onClick={confirm}>

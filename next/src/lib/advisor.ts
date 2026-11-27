@@ -55,7 +55,7 @@ const lineCost = (l: DraftLine) => l.qty * getMode(l.item, l.mode)!.unitPrice;
 export const proposalTotal = (lines: DraftLine[]) => lines.reduce((s, l) => s + lineCost(l), 0);
 
 /** La menor cantidad vendible que cubre los kilos necesarios. */
-function sellable(products: Products, name: string, kg: number, preparacion = DEFAULT_OPTION) {
+export function sellable(products: Products, name: string, kg: number, preparacion = DEFAULT_OPTION) {
   const ref = find(products, name);
   if (!ref) return null;
   const kilo = getMode(ref.item, "kilo");

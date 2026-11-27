@@ -14,6 +14,11 @@
     },
     "asadoRepartirDesdePersonas": 10,
     "asadoCortes": ["Asado del Medio", "Vacío"],
+    "asadoPorAnimal": {
+      "vaca": { "conHueso": "Asado del Medio", "sinHueso": "Vacío" },
+      "cerdo": { "conHueso": "Pechito de Cerdo", "sinHueso": "Matambrito de Cerdo" },
+      "pollo": { "conHueso": "Pata / Muslo", "sinHueso": "Churrasquito de Pollo" }
+    },
     "extrasAsado": [
       { "producto": "Chorizo Puro Cerdo", "personasPorUnidad": 1 },
       { "producto": "Morcilla Tipo Criolla", "personasPorUnidad": 2 },

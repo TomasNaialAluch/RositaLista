@@ -52,6 +52,9 @@ Qué carne va con cada plato está en `src/data/asesor.json` (`guia`); las recet
 `src/data/recetario.json`, ordenadas por corte. La IA recibe solo los nombres y la página completa los pasos.
 La forma de contestar está en `src/ai/asistente.json`.
 
+Las cuentas del asado (`lib/asadoChat.ts`) y los pedidos con nombre (`lib/ticketChat.ts`) los resuelve la
+página sin consultar a la IA. Nada se saca del carrito sin que el cliente lo confirme.
+
 Topes de uso (en `src/data/limitesChat.json`): consultas por pedido, seguidas sin avanzar, fuera de tema y por
 día en cada navegador. Al llegar a uno, el chat deja de consultar a la IA y solo anota cortes y cantidades. Es un
 freno en la página, no del servidor.
