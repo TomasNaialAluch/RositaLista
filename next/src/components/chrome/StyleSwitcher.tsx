@@ -18,8 +18,11 @@ export function StyleSwitcher() {
   useEffect(() => {
     if (!style) return;
     const root = document.documentElement;
+    // E es el diseño A con otra tarjeta (la caja de rosas).
     if (style === "actual") delete root.dataset.estilo;
-    else root.dataset.estilo = style;
+    else root.dataset.estilo = style === "e" ? "a" : style;
+    if (style === "e") root.dataset.tarjeta = "caja";
+    else delete root.dataset.tarjeta;
     const url = new URL(window.location.href);
     url.searchParams.set("estilo", style);
     window.history.replaceState(null, "", url);

@@ -47,8 +47,9 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
   const root = grid ? "rc-card" : "rl-row";
 
   const modes = getSaleModes(item);
-  // Diseño A: tocar la tarjeta (la rosa) abre además la ficha del producto.
-  const rose = useEstilo() === "a" && grid;
+  // Diseños A y E: tocar la tarjeta abre además la ficha del producto.
+  const estilo = useEstilo();
+  const rose = (estilo === "a" || estilo === "e") && grid;
   const account = useAccount();
   const favKey = favoriteKey(catKey, item.name);
   const isFavorite = account.data.favorites.includes(favKey);

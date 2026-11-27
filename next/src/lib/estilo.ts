@@ -7,6 +7,7 @@ export const ESTILOS = [
   { id: "b", label: "B", nombre: "Póster" },
   { id: "c", label: "C", nombre: "App" },
   { id: "d", label: "D", nombre: "La abuela" },
+  { id: "e", label: "E", nombre: "La caja" },
 ] as const;
 export type Estilo = (typeof ESTILOS)[number]["id"];
 

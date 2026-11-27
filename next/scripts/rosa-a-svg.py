@@ -157,4 +157,7 @@ shape = (
 )
 with open("public/rosa-contorno.svg", "w", encoding="utf-8", newline="\n") as out:
     out.write(shape)
+# La rosa completa en blanco suave: marca de agua sobre fondos de color.
+with open("public/rosa-marca.svg", "w", encoding="utf-8", newline="\n") as out:
+    out.write(svg.replace(f'fill="{COLOR}"', 'fill="#ffffff" fill-opacity="0.5"'))
 print(box, "contornos:", len(outline), "puntos:", sum(map(len, outline)), "bytes:", len(svg))

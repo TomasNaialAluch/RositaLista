@@ -200,6 +200,75 @@ html[data-estilo="a"] :is(.category-section > :first-child, .site-footer)::after
 }
 html[data-estilo="a"] .site-footer::after { right: 50%; width: 220px; transform: translate(50%, -50%); opacity: 0.12; }
 
+/* ───────────── E · La caja: la tarjeta es una caja de rosas en perspectiva ─────────────
+   Mismo diseño que A; cambia la tarjeta. Atrás, el interior de la caja con la rosa asomando; adelante,
+   el frente con la información y la rosa impresa; a la derecha, el costado que da el volumen. */
+html[data-tarjeta="caja"] .rc-grid.rc-grid { gap: 16px 10px; padding: 8px 2px 22px; }
+html[data-tarjeta="caja"] .rc-card.rc-card {
+  --tapa: 58px;    /* alto de lo que asoma por arriba */
+  --fondo: 12px;   /* profundidad de la caja */
+  --frente: #f3d3da;
+  --canto: #f9e4e8;
+  --costado: #dba0af;
+  --interior: #8c2f4a;
+  justify-content: flex-start;
+  gap: 4px;
+  max-width: 260px;
+  min-height: 0;
+  padding: calc(var(--tapa) + 14px) calc(var(--fondo) + 7px) 14px 7px;
+  filter: drop-shadow(0 10px 9px rgba(90, 30, 45, 0.22));
+}
+html[data-tarjeta="caja"] .rc-card.rc-card::before {
+  inset: 0;
+  -webkit-mask: none;
+  mask: none;
+  background:
+    /* rosa impresa en el frente */
+    url("/rosa-marca.svg") right calc(var(--fondo) - 18px) bottom -14px / 74% auto no-repeat,
+    /* borde de arriba del frente */
+    linear-gradient(var(--canto), var(--canto)) left var(--tapa) / calc(100% - var(--fondo)) 7px no-repeat,
+    /* esquina donde se juntan el interior y el costado */
+    linear-gradient(to bottom right, var(--interior) 50%, var(--costado) 50%) right calc(var(--tapa) - var(--fondo)) / var(--fondo) var(--fondo) no-repeat,
+    /* costado */
+    linear-gradient(var(--costado), var(--costado)) right bottom / var(--fondo) calc(100% - var(--tapa)) no-repeat,
+    /* frente */
+    linear-gradient(var(--frente), var(--frente)) left bottom / calc(100% - var(--fondo)) calc(100% - var(--tapa)) no-repeat,
+    /* interior */
+    linear-gradient(var(--interior), var(--interior)) left calc(var(--tapa) - var(--fondo)) / 100% var(--fondo) no-repeat;
+  clip-path: polygon(
+    0 var(--tapa),
+    var(--fondo) calc(var(--tapa) - var(--fondo)),
+    100% calc(var(--tapa) - var(--fondo)),
+    100% calc(100% - var(--fondo)),
+    calc(100% - var(--fondo)) 100%,
+    0 100%
+  );
+}
+/* La rosa asomando: se corta justo en el borde del frente, como si estuviera adentro. */
+html[data-tarjeta="caja"] .rc-card.rc-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  width: 64%;
+  height: var(--tapa);
+  background: var(--rosita-pink);
+  -webkit-mask: url("/rosa.svg") center top / 100% auto no-repeat;
+  mask: url("/rosa.svg") center top / 100% auto no-repeat;
+  pointer-events: none;
+}
+html[data-tarjeta="caja"] .rc-card.rc-card:has(.rc-stepper) { --frente: #d6e4d1; --canto: #e6efe3; --costado: #9fb897; --interior: #3f5a45; }
+html[data-tarjeta="caja"] .rc-card.rc-card:has(.rc-stepper)::before { background-color: transparent; }
+/* El corazón va en la esquina de arriba, fuera de la caja. */
+html[data-tarjeta="caja"] .rc-card.rc-card .fav-btn { position: absolute; top: -4px; right: -4px; z-index: 1; width: 40px; height: 40px; }
+html[data-tarjeta="caja"] .rc-card.rc-card .rc-action { margin-top: auto; padding-top: 6px; }
+html[data-tarjeta="caja"] .rc-card.rc-card .rc-add-btn { width: 56px; height: 52px; }
+html[data-tarjeta="caja"] .rc-card.rc-card .rc-add-btn::after { font-size: 1.8rem; }
+html[data-tarjeta="caja"] .rc-card.rc-card .rc-name { font-size: 1.25rem; }
+@media (max-width: 345px) {
+  html[data-tarjeta="caja"] .rc-card.rc-card .rc-name { font-size: 1.08rem; }
+}
+
 /* ───────────── B · Póster: afiche a dos tintas, letras enormes y precios que gritan ───────────── */
 html[data-estilo="b"] {
   --f-titulo: "Anton", Impact, sans-serif;
@@ -405,6 +474,7 @@ html[data-estilo] .estilo-selector button {
   cursor: pointer;
 }
 .estilo-selector button strong { font-size: 0.85rem; }
+.estilo-selector button span { font-size: 0.62rem; white-space: nowrap; }
 .estilo-selector button[aria-pressed="true"],
 html[data-estilo] .estilo-selector button[aria-pressed="true"] { background: #fff; color: #18181b; }
 
