@@ -94,6 +94,21 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
     combos[0] ||
     null;
 
+  // Diseño E: una rosa entra a la caja al agregar y sale al quitar.
+  const total = combos.reduce((sum, c) => sum + c.qty, 0);
+  const busy = !!flow || detailOpen;
+  const [drop, setDrop] = useState<{ id: number; way: "entra" | "sale" } | null>(null);
+  const seen = useRef(total);
+  // Solo se anima lo que el cliente tocó acá (no el pedido que se restaura al abrir la página).
+  const touched = useRef(false);
+  useEffect(() => {
+    // Con un modal abierto la tarjeta no se ve: la animación espera a que se cierre.
+    if (busy || total === seen.current) return;
+    const way = total > seen.current ? "entra" : "sale";
+    seen.current = total;
+    if (touched.current) setDrop((d) => ({ id: (d?.id ?? 0) + 1, way }));
+  }, [total, busy]);
+
   const className = [
     root,
     pulsing && `${root}--pulse`,
@@ -279,7 +294,17 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
 
   return (
     <>
-      <div className={className} data-item-name={item.name} onClick={onRootClick}>
+      <div
+        className={className}
+        data-item-name={item.name}
+        onClick={onRootClick}
+        onClickCapture={() => (touched.current = true)}
+      >
+        {estilo === "e" && grid && drop && (
+          <span key={drop.id} className={`caja-rosa caja-rosa--${drop.way}`} aria-hidden="true">
+            <i onAnimationEnd={() => setDrop(null)} />
+          </span>
+        )}
         {grid ? (
           <>
             {favorite}

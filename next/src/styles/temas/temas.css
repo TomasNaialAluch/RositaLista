@@ -201,12 +201,12 @@ html[data-estilo="a"] :is(.category-section > :first-child, .site-footer)::after
 html[data-estilo="a"] .site-footer::after { right: 50%; width: 220px; transform: translate(50%, -50%); opacity: 0.12; }
 
 /* ───────────── E · La caja: la tarjeta es una caja de rosas en perspectiva ─────────────
-   Mismo diseño que A; cambia la tarjeta. Atrás, el interior de la caja con la rosa asomando; adelante,
-   el frente con la información y la rosa impresa; a la derecha, el costado que da el volumen. */
+   Mismo diseño que A; cambia la tarjeta. Arriba, el interior de la caja abierta; adelante, el frente
+   con la información y la rosa impresa; a la derecha, el costado que da el volumen. */
 html[data-tarjeta="caja"] .rc-grid.rc-grid { gap: 16px 10px; padding: 8px 2px 22px; }
 html[data-tarjeta="caja"] .rc-card.rc-card {
-  --tapa: 58px;    /* alto de lo que asoma por arriba */
-  --fondo: 12px;   /* profundidad de la caja */
+  --tapa: 16px;    /* dónde empieza el frente */
+  --fondo: 14px;   /* profundidad de la caja */
   --frente: #f3d3da;
   --canto: #f9e4e8;
   --costado: #dba0af;
@@ -215,7 +215,7 @@ html[data-tarjeta="caja"] .rc-card.rc-card {
   gap: 4px;
   max-width: 260px;
   min-height: 0;
-  padding: calc(var(--tapa) + 14px) calc(var(--fondo) + 7px) 14px 7px;
+  padding: calc(var(--tapa) + 10px) calc(var(--fondo) + 7px) 14px 7px;
   filter: drop-shadow(0 10px 9px rgba(90, 30, 45, 0.22));
 }
 html[data-tarjeta="caja"] .rc-card.rc-card::before {
@@ -244,29 +244,65 @@ html[data-tarjeta="caja"] .rc-card.rc-card::before {
     0 100%
   );
 }
-/* La rosa asomando: se corta justo en el borde del frente, como si estuviera adentro. */
-html[data-tarjeta="caja"] .rc-card.rc-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 16%;
-  width: 64%;
-  height: var(--tapa);
-  background: var(--rosita-pink);
-  -webkit-mask: url("/rosa.svg") center top / 100% auto no-repeat;
-  mask: url("/rosa.svg") center top / 100% auto no-repeat;
-  pointer-events: none;
-}
 html[data-tarjeta="caja"] .rc-card.rc-card:has(.rc-stepper) { --frente: #d6e4d1; --canto: #e6efe3; --costado: #9fb897; --interior: #3f5a45; }
 html[data-tarjeta="caja"] .rc-card.rc-card:has(.rc-stepper)::before { background-color: transparent; }
-/* El corazón va en la esquina de arriba, fuera de la caja. */
-html[data-tarjeta="caja"] .rc-card.rc-card .fav-btn { position: absolute; top: -4px; right: -4px; z-index: 1; width: 40px; height: 40px; }
 html[data-tarjeta="caja"] .rc-card.rc-card .rc-action { margin-top: auto; padding-top: 6px; }
 html[data-tarjeta="caja"] .rc-card.rc-card .rc-add-btn { width: 56px; height: 52px; }
 html[data-tarjeta="caja"] .rc-card.rc-card .rc-add-btn::after { font-size: 1.8rem; }
 html[data-tarjeta="caja"] .rc-card.rc-card .rc-name { font-size: 1.25rem; }
 @media (max-width: 345px) {
   html[data-tarjeta="caja"] .rc-card.rc-card .rc-name { font-size: 1.08rem; }
+}
+
+/* La rosa que entra o sale de la caja. La ventana termina en el borde del frente: lo que baja de ahí
+   queda "adentro" y deja de verse. */
+.caja-rosa { display: none; }
+html[data-tarjeta="caja"] .caja-rosa {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: var(--fondo);
+  top: calc(var(--tapa) - 120px);
+  height: 120px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+html[data-tarjeta="caja"] .caja-rosa i {
+  position: absolute;
+  top: 0;
+  width: 66px;
+  aspect-ratio: 1055 / 985;
+  background: url("/rosa.svg") center / contain no-repeat;
+  animation: caja-entra 1s cubic-bezier(0.45, 0, 0.6, 1) both;
+}
+html[data-tarjeta="caja"] .caja-rosa--sale i { animation-name: caja-sale; animation-duration: 0.8s; }
+@keyframes caja-entra {
+  0% { transform: translateY(26px) rotate(-30deg) scale(0.4); opacity: 0; }
+  30% { transform: translateY(8px) rotate(0deg) scale(1.15); opacity: 1; }
+  55% { transform: translateY(18px) rotate(8deg) scale(1.05); opacity: 1; }
+  100% { transform: translateY(125px) rotate(40deg) scale(0.8); opacity: 1; }
+}
+@keyframes caja-sale {
+  0% { transform: translateY(125px) rotate(40deg) scale(0.8); opacity: 1; }
+  55% { transform: translateY(22px) rotate(0deg) scale(1.1); opacity: 1; }
+  100% { transform: translateY(-6px) rotate(-35deg) scale(0.5); opacity: 0; }
+}
+/* La caja da un saltito cuando la rosa llega. */
+html[data-tarjeta="caja"] .rc-card.rc-card:has(.caja-rosa--entra) { animation: caja-golpe 0.35s ease 0.7s; }
+@keyframes caja-golpe {
+  40% { transform: translateY(4px) scale(1.03, 0.97); }
+  70% { transform: translateY(-2px) scale(0.99, 1.01); }
+}
+/* Con "menos movimiento" activado en el dispositivo, la rosa solo aparece y se desvanece, quieta. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-tarjeta="caja"] .caja-rosa i { top: 56px; animation-name: caja-aparece; animation-duration: 0.9s; }
+  html[data-tarjeta="caja"] .rc-card.rc-card:has(.caja-rosa--entra) { animation: none; }
+}
+@keyframes caja-aparece {
+  0%, 100% { opacity: 0; }
+  35%, 70% { opacity: 1; }
 }
 
 /* ───────────── B · Póster: afiche a dos tintas, letras enormes y precios que gritan ───────────── */
