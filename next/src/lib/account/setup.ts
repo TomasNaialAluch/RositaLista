@@ -15,6 +15,8 @@ export function setupAccounts(): () => void {
   let cancelled = false;
   const start = async () => {
     if (config.apiKey && config.projectId) {
+      // Se ofrecen recién cuando el ingreso está habilitado en la consola de Firebase.
+      if (process.env.NEXT_PUBLIC_CUENTAS !== "firebase") return;
       const { createFirebaseBackend } = await import("./firebaseBackend");
       if (!cancelled) stop = connectAccount(createFirebaseBackend(config));
     } else if (process.env.NODE_ENV !== "production") {
