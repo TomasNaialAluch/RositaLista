@@ -52,8 +52,10 @@ export function portionsText(products: Products): string {
     return `1 ${unit} de ${name} ${n === 1 ? "por persona" : `cada ${n} personas`}`;
   };
   return [
-    `Asado. ${asado.criterio}`,
-    ...Object.entries(asado.gramosPorCorte).map(([name, g]) => `- ${name}: ${g} g por persona`),
+    "La palabra asado tiene dos significados, no los mezcles:",
+    ...asado.significado.map((s) => `- ${s}`),
+    `Porciones por persona en un asado (la comida). ${asado.criterio}`,
+    ...Object.entries(asado.gramosPorCorte).map(([name, g]) => `- ${name} (el corte asado): ${g} g por persona`),
     `- Otros cortes con hueso: ${asado.gramosCortesConHueso} g por persona`,
     `- Cortes magros: ${asado.gramosCortesMagros} g por persona`,
     `- Desde ${asadoRepartirDesdePersonas} personas, repartí entre ${asadoCortes.join(" y ")}, la mitad de la gente con cada uno.`,

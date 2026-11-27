@@ -4,7 +4,11 @@
     "margen": 1.1,
     "personasPorDefecto": 4,
     "asado": {
-      "criterio": "Gramos de carne cruda por persona, ya con el margen para que no falte. El hueso pesa, por eso esos cortes llevan más.",
+      "significado": [
+        "El asado (la comida): juntarse a comer carne a la parrilla, sobre el fuego. Lleva uno o varios cortes y acompañamientos.",
+        "El asado (el corte): un corte con hueso, el Asado del Medio. Es uno de los cortes que se pueden hacer en un asado."
+      ],
+      "criterio": "Para la comida, la cantidad por persona depende de cada corte que se elija. Son gramos de carne cruda, ya con el margen para que no falte. El hueso pesa, por eso esos cortes llevan más.",
       "gramosCortesMagros": 550,
       "gramosCortesConHueso": 880,
       "gramosPorCorte": { "Asado del Medio": 1000 }
