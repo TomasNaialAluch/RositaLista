@@ -3,8 +3,7 @@
   "porciones": {
     "margen": 1.1,
     "personasPorDefecto": 4,
-    "asadoKgPorPersona": 0.5,
-    "asadoRepartirDesdeKg": 6,
+    "asadoRepartirDesdePersonas": 10,
     "asadoCortes": ["Asado del Medio", "Vacío"],
     "extrasAsado": [
       { "producto": "Chorizo Puro Cerdo", "personasPorUnidad": 1 },
@@ -71,7 +70,7 @@
       "nombre": "Vacío a la parrilla",
       "claves": ["vacio", "parrilla"],
       "producto": "Vacío",
-      "kgPorPersona": 0.4,
+      "kgPorPersona": 0.5,
       "ademas": "sal parrillera",
       "pasos": [
         "Salalo y ponelo con la grasa hacia abajo, a fuego medio-bajo.",
@@ -97,7 +96,7 @@
       "nombre": "Asado a la parrilla",
       "claves": ["asado", "tira", "parrilla"],
       "producto": "Asado del Medio",
-      "kgPorPersona": 0.5,
+      "kgPorPersona": 0.8,
       "ademas": "sal parrillera",
       "pasos": [
         "Poné el hueso hacia abajo, a fuego medio-bajo.",
@@ -203,7 +202,7 @@
       "nombre": "Pechito de cerdo a la parrilla",
       "claves": ["pechito", "cerdo", "parrilla"],
       "producto": "Pechito de Cerdo",
-      "kgPorPersona": 0.5,
+      "kgPorPersona": 0.8,
       "ademas": "limón y sal",
       "pasos": [
         "Salalo y ponelo con el hueso hacia abajo, a fuego medio-bajo.",

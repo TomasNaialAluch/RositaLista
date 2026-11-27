@@ -85,16 +85,24 @@ export function suggestExtras(products: Products, draft: DraftLine[], count = po
 }
 
 export function asadoPlan(products: Products, count: number): Advice {
-  const needed = count * porciones.asadoKgPorPersona * porciones.margen;
   const [main, second] = porciones.asadoCortes;
   // Con poca gente va un solo corte: el segundo tiene mínimo alto y sobraría demasiado.
-  const split = needed >= porciones.asadoRepartirDesdeKg;
-  const shares = split ? [[main, needed / 2], [second, needed / 2]] : [[main, needed]];
-  const lines = shares.flatMap(([name, kg]) => sellable(products, name as string, kg as number)?.line ?? []);
+  const cuts = count >= porciones.asadoRepartirDesdePersonas ? [main, second] : [main];
+  const portions: string[] = [];
+  const lines = cuts.flatMap((name) => {
+    // La porción depende del corte (`indiceAsado` de products.json, el mismo de "Calcular asado"):
+    // con hueso hace falta más que de un corte magro.
+    const perPerson = (find(products, name)?.item.indiceAsado ?? 0) * porciones.margen;
+    const sale = perPerson ? sellable(products, name, (count / cuts.length) * perPerson) : null;
+    if (!sale) return [];
+    portions.push(`${Math.round(perPerson * 100) * 10} g de ${name}`);
+    return [sale.line];
+  });
   return {
     text: [
       `Para un asado de ${people(count)} te recomiendo, con un poco de margen para que no falte:`,
       ...lines.map((l) => `• ${lineText(l)}`),
+      `Calculé por persona ${portions.join(" y ")}${cuts.length > 1 ? ", la mitad de la gente con cada corte" : ""}.`,
       `Son ${money(proposalTotal(lines))} aprox. ¿Te lo agrego? Abajo tenés para completar la parrilla.`,
     ].join("\n"),
     proposal: lines,

@@ -43,7 +43,7 @@ describe("recetas", () => {
     const a = ask("pasame una receta de vacío a la parrilla para 2 personas")!;
     expect(short(a.proposal)).toEqual(["Vacío|kilo|3"]);
     expect(a.text).toContain("mínimo por kilo es 3 kg");
-    expect(a.text).toContain("rinde para unas 7");
+    expect(a.text).toContain("rinde para unas 6");
   });
   it("arroz con pollo: receta con la carne justa, pedida de distintas formas", () => {
     for (const text of ["quiero hacer un arroz con pollo", "arroz con pollo", "receta de arroz con pollo"]) {
@@ -82,30 +82,32 @@ describe("recetas", () => {
 });
 
 describe("consejos de cantidad", () => {
-  it("asado para 12: se reparte en dos cortes", () => {
-    expect(short(ask("somos 12 para un asado")!.proposal)).toEqual(["Asado del Medio|kilo|4", "Vacío|kilo|4"]);
+  it("asado para 12: se reparte en dos cortes, con más peso el que tiene hueso", () => {
+    const a = ask("somos 12 para un asado")!;
+    expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|6", "Vacío|kilo|4"]);
+    expect(a.text).toContain("880 g de Asado del Medio y 550 g de Vacío");
   });
   it("asado para 8: un corte con margen y extras, sin agregar nada solo", () => {
     const a = ask("somos 8 para un asado, cuanta carne llevo?")!;
-    expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|5"]);
+    expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|8"]);
     expect(a.extras!.map((e) => `${e.line.item.name}|${e.line.qty}`)).toContain("Chorizo Puro Cerdo|8");
   });
   it("asado para 3: un solo corte", () => {
-    expect(short(ask("asado para 3 personas")!.proposal)).toEqual(["Asado del Medio|kilo|2"]);
+    expect(short(ask("asado para 3 personas")!.proposal)).toEqual(["Asado del Medio|kilo|3"]);
   });
   it("pregunta lo que falta y recuerda lo respondido", () => {
     const first = ask("tengo una comida y no se cuanta carne llevar")!;
     expect(first.memory.waiting).toBe("people");
     const second = ask("6", first.memory)!;
     expect(second.memory).toMatchObject({ people: 6, waiting: "topic" });
-    expect(short(ask("Asado", second.memory)!.proposal)).toEqual(["Asado del Medio|kilo|4"]);
+    expect(short(ask("Asado", second.memory)!.proposal)).toEqual(["Asado del Medio|kilo|6"]);
     expect(ask("Milanesas", second.memory)!.replies).toHaveLength(2);
     expect(short(ask("Estofado", second.memory)!.proposal)).toEqual(["Paleta|kilo|2"]);
   });
   it("primero el asado y después las personas", () => {
     const first = ask("quiero hacer un asado")!;
     expect(first.memory.waiting).toBe("people");
-    expect(short(ask("somos diez", first.memory)!.proposal)).toEqual(["Asado del Medio|kilo|6"]);
+    expect(short(ask("somos diez", first.memory)!.proposal)).toEqual(["Asado del Medio|kilo|5", "Vacío|kilo|3"]);
   });
   it("lee personas sin confundirlas con kilos", () => {
     expect(readPeople("somos 12")).toBe(12);
