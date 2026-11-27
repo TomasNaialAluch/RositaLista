@@ -1,0 +1,564 @@
+{
+  "descripcion": "Árbol de recetas de la casa: corte (nombre igual al de products.json) y sus recetas. La IA lee solo corte y nombre; la página completa los pasos. inspiradaEn: página que se usó de referencia, resumida con nuestras palabras.",
+  "cortes": {
+    "Asado del Medio": [
+      {
+        "id": "asado-parrilla",
+        "nombre": "Asado a la parrilla",
+        "claves": ["asado", "tira", "parrilla"],
+        "porcionDeAsado": true,
+        "ademas": "sal parrillera",
+        "pasos": [
+          "Poné el hueso hacia abajo, a fuego medio-bajo.",
+          "Salá y esperá unos 45 minutos.",
+          "Dalo vuelta 20 minutos más."
+        ]
+      }
+    ],
+    "Vacío": [
+      {
+        "id": "vacio-parrilla",
+        "nombre": "Vacío a la parrilla",
+        "claves": ["vacio", "parrilla"],
+        "porcionDeAsado": true,
+        "ademas": "sal parrillera",
+        "pasos": [
+          "Salalo y ponelo con la grasa hacia abajo, a fuego medio-bajo.",
+          "Dejalo cerca de 1 hora sin pinchar.",
+          "Dalo vuelta 30 minutos más y dejalo reposar antes de cortar."
+        ]
+      },
+      {
+        "id": "vacio-horno",
+        "nombre": "Vacío al horno con papas",
+        "claves": ["vacio", "horno"],
+        "kgPorPersona": 0.35,
+        "ademas": "papas, cebolla, ajo, aceite y sal",
+        "pasos": [
+          "Poné las papas y cebollas en la fuente con la carne arriba.",
+          "Cociná tapado a 180° alrededor de 1 hora y media.",
+          "Destapá 30 minutos para dorar."
+        ]
+      }
+    ],
+    "Colita de Cuadril": [
+      {
+        "id": "colita-horno",
+        "nombre": "Colita de cuadril al horno",
+        "claves": ["colita", "cuadril", "horno"],
+        "kgPorPersona": 0.3,
+        "ademas": "ajo, vino tinto, salsa de soja, cebollas y papas",
+        "pasos": [
+          "Marinala en la heladera con vino, soja y ajo, de 30 minutos a 2 horas.",
+          "Sellala en sartén y ponela en la fuente con papas y cebollas.",
+          "Agregá la marinada y horno a 180° unos 45 minutos."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/colita-de-cuadril-al-horno/24770"
+      }
+    ],
+    "Nalga": [
+      {
+        "id": "milanesas-nalga",
+        "nombre": "Milanesas de nalga",
+        "claves": ["milanesa", "nalga"],
+        "preparacion": "Milanesa",
+        "kgPorPersona": 0.25,
+        "ademas": "huevo, ajo, perejil y pan rallado",
+        "pasos": [
+          "Pasá la carne por huevo con ajo y perejil.",
+          "Empanala apretando bien.",
+          "Freí o cociná al horno fuerte hasta dorar de ambos lados."
+        ]
+      }
+    ],
+    "Roastbeef": [
+      {
+        "id": "sopa-calabaza",
+        "nombre": "Sopa de calabaza con roast beef desmechado",
+        "claves": ["sopa", "calabaza", "zapallo"],
+        "kgPorPersona": 0.15,
+        "ademas": "calabaza, cebolla, puerro, caldo y crema",
+        "pasos": [
+          "Cociná la carne en caldo a fuego bajo 2 horas y desmechala.",
+          "Herví la calabaza con cebolla y puerro, y procesala con caldo y crema.",
+          "Serví la sopa con la carne desmechada arriba."
+        ]
+      },
+      {
+        "id": "roastbeef-horno",
+        "nombre": "Roast beef al horno",
+        "claves": ["roast", "roastbeef", "beef", "horno"],
+        "kgPorPersona": 0.25,
+        "ademas": "ajo, zanahoria, cebolla, romero, caldo y vino tinto",
+        "pasos": [
+          "Horno a 220° 20 minutos con las verduras.",
+          "Sumá vino y caldo, tapá y seguí a 160°, unos 20 minutos por cada medio kilo.",
+          "Dejalo reposar y cortalo fino, contra la fibra."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/roast-beef/42490"
+      },
+      {
+        "id": "estofado-roastbeef",
+        "nombre": "Roast beef en cubos con vino",
+        "claves": ["roast", "roastbeef", "beef", "vino", "ternera"],
+        "kgPorPersona": 0.25,
+        "ademas": "harina, cebolla, zanahoria, tomate, vino blanco y caldo",
+        "pasos": [
+          "Enhariná los cubos, doralos y reservalos.",
+          "Rehogá las verduras, volvé la carne y sumá tomate, vino y caldo.",
+          "Tapado y a fuego bajo, 1 a 2 horas hasta que esté tierna."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/estofado-de-carne-de-ternera/21808"
+      }
+    ],
+    "Paleta": [
+      {
+        "id": "guiso",
+        "nombre": "Estofado de paleta",
+        "claves": ["guiso", "estofado", "paleta", "olla"],
+        "kgPorPersona": 0.25,
+        "ademas": "cebolla, morrón, puré de tomate, papas y caldo",
+        "pasos": [
+          "Dorá la carne en cubos.",
+          "Sumá las verduras, el tomate y el caldo.",
+          "Fuego bajo y tapado, 1 hora y media."
+        ]
+      }
+    ],
+    "Ojo de Bife": [
+      {
+        "id": "ojo-bife-horno",
+        "nombre": "Ojo de bife al horno",
+        "claves": ["ojo", "bife", "horno", "chimichurri"],
+        "kgPorPersona": 0.25,
+        "ademas": "chimichurri",
+        "pasos": [
+          "Atalo con hilo y doralo en plancha fuerte 3 o 4 minutos por lado.",
+          "Pasalo a una fuente con chimichurri encima.",
+          "Horno medio-alto 10 a 15 minutos y dejalo reposar."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/ojo-de-bife-carne-al-horno/7789"
+      }
+    ],
+    "Entraña": [
+      {
+        "id": "entrana-parrilla",
+        "nombre": "Entraña a la parrilla",
+        "claves": ["entrana", "parrilla"],
+        "kgPorPersona": 0.3,
+        "ademas": "sal gruesa, pimienta y salsa criolla",
+        "pasos": [
+          "Sacala del frío 20 minutos antes y salala justo antes del fuego.",
+          "Fuego fuerte, 7 a 10 minutos por lado.",
+          "Dejala reposar y cortala en tiras contra la fibra."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/entrana-de-ternera/43870"
+      }
+    ],
+    "Bife de Chorizo": [
+      {
+        "id": "bife-chorizo-plancha",
+        "nombre": "Bife de chorizo a la plancha",
+        "claves": ["bife", "chorizo", "plancha"],
+        "preparacion": "En churrascos",
+        "kgPorPersona": 0.3,
+        "ademas": "sal y un chorrito de aceite",
+        "pasos": [
+          "Sacalo antes de la heladera y calentá bien la plancha.",
+          "Sellalo sin pincharlo y dalo vuelta cuando aparezcan gotitas.",
+          "Salalo y comelo apenas sale."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/carne-a-la-plancha/9029"
+      }
+    ],
+    "Picada Especial": [
+      {
+        "id": "pastel-papa",
+        "nombre": "Pastel de papa",
+        "claves": ["pastel", "papa", "picada"],
+        "kgPorPersona": 0.2,
+        "ademas": "papas, cebolla, huevo duro, leche y queso",
+        "pasos": [
+          "Hacé un puré con las papas y la leche.",
+          "Dorá la cebolla con la carne y sumá el huevo picado.",
+          "Armá en fuente, cubrí con puré y queso, y gratiná."
+        ]
+      },
+      {
+        "id": "salsa-bolonesa",
+        "nombre": "Salsa boloñesa",
+        "claves": ["bolonesa", "picada", "tuco", "fideo", "pasta"],
+        "kgPorPersona": 0.15,
+        "ademas": "cebolla, zanahoria, puré de tomate y fideos",
+        "pasos": [
+          "Rehogá cebolla y zanahoria.",
+          "Dorá la carne picada.",
+          "Agregá el tomate y cociná 40 minutos a fuego bajo."
+        ]
+      },
+      {
+        "id": "hamburguesas",
+        "nombre": "Hamburguesas caseras",
+        "claves": ["hamburguesa", "burger"],
+        "kgPorPersona": 0.2,
+        "ademas": "un chorizo sin piel, verdeo, ajo, perejil, huevo y pimentón",
+        "pasos": [
+          "Mezclá la carne con el chorizo, los condimentos y el huevo.",
+          "Armalas y enfrialas en la heladera media hora.",
+          "Plancha fuerte, vuelta y vuelta, hasta que no queden rosadas."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/receta-hamburguesas-caseras/1800"
+      },
+      {
+        "id": "empanadas",
+        "nombre": "Empanadas de carne",
+        "claves": ["empanada"],
+        "kgPorPersona": 0.15,
+        "ademas": "tapas, cebolla, morrón, tomate, aceitunas, pimentón y comino",
+        "pasos": [
+          "Dorá cebolla y morrón, sumá ajo, carne, tomate y condimentos.",
+          "Cociná 30 minutos, enfriá y agregá las aceitunas.",
+          "Armalas con repulgue y horno fuerte hasta dorar."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/como-hacer-empanadas-de-carne/9220"
+      }
+    ],
+    "Matambre": [
+      {
+        "id": "matambre-pizza",
+        "nombre": "Matambre a la pizza",
+        "claves": ["matambre", "pizza"],
+        "kgPorPersona": 0.35,
+        "ademas": "salsa de tomate, muzzarella y orégano",
+        "pasos": [
+          "Tiernizalo hirviéndolo en leche unos 40 minutos.",
+          "Doralo en la parrilla o el horno.",
+          "Cubrilo con salsa y queso hasta que derrita."
+        ]
+      },
+      {
+        "id": "matambre-libro",
+        "nombre": "Matambre al libro relleno",
+        "claves": ["matambre", "relleno", "libro"],
+        "kgPorPersona": 0.2,
+        "ademas": "zanahoria, cebolla, queso, jamón y salsa de tomate",
+        "pasos": [
+          "Rehogá cebolla y zanahoria, y salpimentá el matambre.",
+          "Rellenalo, cerralo con palillos y sellalo 2 minutos por lado.",
+          "Envuelto en aluminio, horno a 180° entre 1 y 2 horas."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/matambre-al-libro/40389"
+      },
+      {
+        "id": "matambre-leche",
+        "nombre": "Matambre tiernizado a la leche",
+        "claves": ["matambre", "leche", "tierno"],
+        "kgPorPersona": 0.25,
+        "ademas": "leche, ajo, laurel, limón, pimentón y orégano",
+        "pasos": [
+          "Dejalo en leche condimentada, en la heladera, 2 horas o más.",
+          "Horno a 170° entre 1 hora y 1 hora y media.",
+          "Sumá limón, subí el horno 10 minutos y dorá."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/matambre-tiernizado-a-la-leche/11949"
+      }
+    ],
+    "Suprema": [
+      {
+        "id": "wok-pollo",
+        "nombre": "Wok de pollo con verduras",
+        "claves": ["wok", "salteado", "pollo", "verdura"],
+        "kgPorPersona": 0.2,
+        "ademas": "cebolla, morrón, zanahoria, zapallito y salsa de soja",
+        "pasos": [
+          "Cortá la suprema en tiras y salteala a fuego fuerte.",
+          "Cuando no quede rosada, sumá las verduras.",
+          "Terminá con la salsa de soja unos minutos."
+        ]
+      },
+      {
+        "id": "milanesas-pollo",
+        "nombre": "Milanesas de pollo",
+        "claves": ["milanesa", "pollo", "suprema", "pechuga"],
+        "preparacion": "Milanesa",
+        "kgPorPersona": 0.25,
+        "ademas": "huevo, condimentos y pan rallado",
+        "pasos": [
+          "Pasá las supremas por huevo condimentado.",
+          "Empanalas.",
+          "Cocinalas hasta que no queden rosadas en el centro."
+        ]
+      },
+      {
+        "id": "pechuga-ajillo",
+        "nombre": "Pechuga al ajillo",
+        "claves": ["pechuga", "suprema", "ajillo", "freidora"],
+        "kgPorPersona": 0.2,
+        "ademas": "ajo, perejil, limón, pimentón y aceite",
+        "pasos": [
+          "Marinalas en la heladera 30 minutos o más.",
+          "Freidora de aire u horno a 180°, unos 20 minutos, dando vuelta.",
+          "Tienen que quedar sin partes rosadas."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/pechuga-de-pollo-en-freidora-de-aire/42892"
+      },
+      {
+        "id": "pechuga-rellena",
+        "nombre": "Pechugas rellenas",
+        "claves": ["pechuga", "rellena", "champinon", "espinaca"],
+        "kgPorPersona": 0.2,
+        "ademas": "champiñones, cebolla, espinaca, queso y mostaza",
+        "pasos": [
+          "Salteá las verduras y dejalas enfriar.",
+          "Aplastá el pollo, rellenalo con las verduras y queso, y enrollá.",
+          "Horno a 220° 20 minutos, hasta que esté bien cocido."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/pechugas-rellenas/40561"
+      }
+    ],
+    "Pata / Muslo": [
+      {
+        "id": "arroz-pollo",
+        "nombre": "Arroz con pollo",
+        "claves": ["arroz", "pollo"],
+        "kgPorPersona": 0.3,
+        "ademas": "arroz, cebolla, morrón, zanahoria, arvejas y caldo",
+        "pasos": [
+          "Dorá el pollo en una olla y reservalo.",
+          "Rehogá las verduras, sumá el arroz y el caldo caliente.",
+          "Volvé a poner el pollo y cociná 20 minutos, hasta que no quede rosado."
+        ]
+      },
+      {
+        "id": "pollo-horno",
+        "nombre": "Pata y muslo al horno",
+        "claves": ["pollo", "pata", "muslo", "horno"],
+        "kgPorPersona": 0.4,
+        "ademas": "limón, ajo, orégano y papas",
+        "pasos": [
+          "Condimentá con limón, ajo y orégano.",
+          "Horno a 200° con las papas, unos 50 minutos.",
+          "Verificá que no quede rosado junto al hueso."
+        ]
+      },
+      {
+        "id": "muslos-freidora",
+        "nombre": "Muslos en freidora de aire",
+        "claves": ["muslo", "pata", "freidora"],
+        "kgPorPersona": 0.35,
+        "ademas": "pimentón, ajo y cebolla en polvo, orégano y aceite",
+        "pasos": [
+          "Frotalos con aceite y las especias.",
+          "Freidora a 200°, 25 minutos, dando vuelta una vez.",
+          "Revisá que junto al hueso no queden rosados."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/muslos-de-pollo-en-freidora-de-aire/43539"
+      }
+    ],
+    "Bondiola": [
+      {
+        "id": "bondiola-horno",
+        "nombre": "Bondiola al horno",
+        "claves": ["bondiola", "horno", "cerdo"],
+        "kgPorPersona": 0.35,
+        "ademas": "mostaza, miel, ajo y sal",
+        "pasos": [
+          "Untala con mostaza, miel y ajo.",
+          "Horno a 170° tapada, 2 horas.",
+          "Destapá 20 minutos para dorar."
+        ]
+      },
+      {
+        "id": "bondiola-disco",
+        "nombre": "Bondiola al disco",
+        "claves": ["bondiola", "disco", "cerveza"],
+        "preparacion": "En churrascos",
+        "kgPorPersona": 0.25,
+        "ademas": "cebollas, manzana verde, cerveza, tomate y laurel",
+        "pasos": [
+          "Sellá los churrasquitos y reservalos.",
+          "Rehogá cebolla y manzana, y sumá carne, cerveza y tomate.",
+          "Cociná 30 minutos o más, hasta que esté bien cocida."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/bondiola-al-disco/39090"
+      }
+    ],
+    "Solomillo": [
+      {
+        "id": "solomillo-cerveza",
+        "nombre": "Solomillo de cerdo a la cerveza",
+        "claves": ["solomillo", "cerveza"],
+        "kgPorPersona": 0.25,
+        "ademas": "cebollas, mostaza, cerveza, salsa de soja y miel",
+        "pasos": [
+          "Untalo con mostaza y doralo con la cebolla.",
+          "Sumá cerveza, soja, miel y hierbas.",
+          "Tapado, 35 minutos a fuego medio, hasta que esté bien cocido."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/solomillo-de-cerdo-en-salsa/28180"
+      }
+    ],
+    "Ribs": [
+      {
+        "id": "ribs-horno",
+        "nombre": "Ribs de cerdo al horno",
+        "claves": ["rib", "costilla", "barbacoa"],
+        "kgPorPersona": 0.5,
+        "ademas": "cebolla, jengibre, soja, azúcar rubia y barbacoa",
+        "pasos": [
+          "Marinalos en la heladera 2 horas o más.",
+          "Envueltos en aluminio, horno medio-bajo unas 2 horas.",
+          "Tienen que quedar tiernos y bien cocidos."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/costillas-de-cerdo-al-horno/28102"
+      }
+    ],
+    "Pechito de Cerdo": [
+      {
+        "id": "pechito-parrilla",
+        "nombre": "Pechito de cerdo a la parrilla",
+        "claves": ["pechito", "cerdo", "parrilla"],
+        "porcionDeAsado": true,
+        "ademas": "limón y sal",
+        "pasos": [
+          "Salalo y ponelo con el hueso hacia abajo, a fuego medio-bajo.",
+          "Esperá cerca de 1 hora.",
+          "Dalo vuelta 20 minutos, hasta que esté bien cocido."
+        ]
+      }
+    ],
+    "Carré de Cerdo": [
+      {
+        "id": "carre-horno",
+        "nombre": "Carré de cerdo al horno",
+        "claves": ["carre", "horno"],
+        "kgPorPersona": 0.35,
+        "ademas": "ajo, romero, tomillo, vino blanco y cebolla",
+        "pasos": [
+          "Sellalo en aceite bien caliente.",
+          "Sobre las verduras, con vino, horno a 180° 45 a 50 minutos.",
+          "El jugo del centro no tiene que salir rosado."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/carre-de-cerdo/42643"
+      },
+      {
+        "id": "costillitas-riojana",
+        "nombre": "Costillitas de cerdo a la riojana",
+        "claves": ["costillita", "riojana"],
+        "preparacion": "Cortado en churrascos",
+        "kgPorPersona": 0.4,
+        "ademas": "morrón, cebolla, arvejas, huevos y vino blanco",
+        "pasos": [
+          "Dorá las costillitas a fuego fuerte y reservalas.",
+          "Rehogá las verduras, sumá vino y arvejas, y volvé la carne.",
+          "Tapá hasta que estén bien cocidas y serví con huevo frito."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/costillitas-de-cerdo-a-la-riojana/40528"
+      }
+    ],
+    "Chorizo Puro Cerdo": [
+      {
+        "id": "lentejas",
+        "nombre": "Guiso de lentejas con chorizo",
+        "claves": ["lenteja", "guiso", "chorizo"],
+        "kgPorPersona": 0.1,
+        "ademas": "lentejas, cebolla, morrón, puré de tomate, papas y caldo",
+        "pasos": [
+          "Dorá el chorizo en rodajas.",
+          "Sumá las verduras y el tomate.",
+          "Agregá lentejas y caldo, y cociná 40 minutos a fuego bajo."
+        ]
+      }
+    ],
+    "Morcilla Tipo Criolla": [
+      {
+        "id": "morcilla-encebollada",
+        "nombre": "Morcilla encebollada",
+        "claves": ["morcilla", "encebollada"],
+        "kgPorPersona": 0.15,
+        "ademas": "cebollas, morrón, aceite y vino blanco",
+        "pasos": [
+          "Cociná la cebolla y el morrón a fuego medio 15 minutos.",
+          "Sumá la morcilla sin piel, desmenuzada, 7 minutos.",
+          "Agregá un chorrito de vino y serví con pan."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/morcilla/42499"
+      }
+    ],
+    "Molleja": [
+      {
+        "id": "mollejas-ajillo",
+        "nombre": "Mollejas al ajillo",
+        "claves": ["molleja", "ajillo"],
+        "kgPorPersona": 0.15,
+        "ademas": "vinagre, ajo, vino blanco y perejil",
+        "pasos": [
+          "Remojalas 1 hora en la heladera con vinagre, limpialas y hervilas 10 minutos.",
+          "Cortalas y salteá con ajo hasta que estén doradas.",
+          "Agregá vino blanco, dejá evaporar y sumá perejil."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/mollejas-de-ternera/43943"
+      }
+    ],
+    "Chinchulín": [
+      {
+        "id": "chinchulines-parrilla",
+        "nombre": "Chinchulines a la parrilla",
+        "claves": ["chinchulin", "achura", "parrilla"],
+        "kgPorPersona": 0.12,
+        "ademas": "ajo, limón, aceite y sal gruesa",
+        "pasos": [
+          "Limpialos, cortalos y marinalos con ajo y limón en la heladera.",
+          "Parrilla fuerte 30 minutos o más, girándolos.",
+          "Salalos al final, bien cocidos y crocantes."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/chinchulines-a-la-parrilla/27084"
+      }
+    ],
+    "Riñón": [
+      {
+        "id": "rinon-parrilla",
+        "nombre": "Riñones a la parrilla",
+        "claves": ["rinon", "achura"],
+        "kgPorPersona": 0.12,
+        "ademas": "vinagre o leche, sal parrillera y limón",
+        "pasos": [
+          "Abrilos, sacá lo blanco y remojalos 1 hora en la heladera con vinagre o leche.",
+          "Parrilla a fuego medio, 15 a 20 minutos por lado.",
+          "Salalos al final y rocialos con limón."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/achuras/42737"
+      }
+    ],
+    "Mondongo": [
+      {
+        "id": "guiso-mondongo",
+        "nombre": "Guiso de mondongo",
+        "claves": ["mondongo", "buseca"],
+        "kgPorPersona": 0.25,
+        "ademas": "panceta, chorizo colorado, verduras, tomate y caldo",
+        "pasos": [
+          "Hervilo 30 minutos con sal y cortalo en tiras.",
+          "Dorá panceta y chorizo, rehogá las verduras y sumá tomate y mondongo.",
+          "Cubrí con caldo y cociná 45 minutos, hasta que esté tierno."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/guiso-de-mondongo/22189"
+      }
+    ],
+    "Hígado": [
+      {
+        "id": "higado-encebollado",
+        "nombre": "Hígado encebollado",
+        "claves": ["higado", "encebollado"],
+        "kgPorPersona": 0.25,
+        "ademas": "cebollas, ajo, vinagre o limón, caldo y perejil",
+        "pasos": [
+          "Marinalo en rodajas con limón, en la heladera, 30 minutos.",
+          "Caramelizá la cebolla y dorá el hígado 3 minutos por lado.",
+          "Juntá todo con caldo 5 minutos, hasta que no quede rosado."
+        ],
+        "inspiradaEn": "https://www.paulinacocina.net/receta-higado-encebollado/9792"
+      }
+    ]
+  }
+}

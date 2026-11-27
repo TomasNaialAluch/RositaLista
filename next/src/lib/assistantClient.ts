@@ -58,7 +58,8 @@ export async function askAssistant(
 export function turnText(turn: AssistantTurn): string {
   const parts = [turn.reply];
   if (turn.recipe) {
-    parts.push(`🍽️ ${turn.recipe.title}`, ...turn.recipe.steps.map((s, i) => `${i + 1}. ${s}`));
+    const { title, extras, steps } = turn.recipe;
+    parts.push(`🍽️ ${title}`, ...(extras ? [`Además: ${extras}.`] : []), ...steps.map((s, i) => `${i + 1}. ${s}`));
   }
   for (const item of turn.showPrices) {
     const modes = getSaleModes(item).map((m) => {

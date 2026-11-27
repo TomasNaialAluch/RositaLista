@@ -3,6 +3,7 @@ import asesor from "@/data/asesor.json";
 import productsData from "@/data/products.json";
 import { advise, asadoPortion, matchRecipes, readPeople, recipeAdvice, suggestExtras, type Memory } from "../advisor";
 import type { DraftLine } from "../orderParser";
+import { recipes } from "../recipes";
 import { getMode } from "../pricing";
 import { getOptions } from "../preparation";
 import type { Products } from "../types";
@@ -14,11 +15,14 @@ const short = (lines?: DraftLine[]) => lines?.map((l) => `${l.item.name}|${l.mod
 
 describe("asesor.json", () => {
   it("las recetas usan productos y preparaciones reales y son cortas", () => {
-    for (const r of asesor.recetas) {
+    expect(new Set(recipes.map((r) => r.id)).size).toBe(recipes.length);
+    expect(new Set(recipes.map((r) => r.nombre)).size).toBe(recipes.length);
+    for (const r of recipes) {
       const item = items.find((i) => i.name === r.producto);
       expect(item, r.producto).toBeDefined();
       if (r.preparacion) expect(getOptions(item!)).toContain(r.preparacion);
       expect(r.pasos.length).toBeLessThanOrEqual(3);
+      for (const step of r.pasos) expect(step.length, step).toBeLessThanOrEqual(140);
       expect(recipeAdvice(products, r, 6).text.length).toBeLessThan(500);
     }
   });
@@ -28,7 +32,7 @@ describe("asesor.json", () => {
     }
   });
   it("ninguna receta propone menos de lo que se puede vender", () => {
-    for (const r of asesor.recetas) {
+    for (const r of recipes) {
       for (const n of [1, 2, 4, 12]) {
         const line = recipeAdvice(products, r, n).proposal![0];
         expect(line.qty).toBeGreaterThanOrEqual(getMode(line.item, line.mode)!.minQty);

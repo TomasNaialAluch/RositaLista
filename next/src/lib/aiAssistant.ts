@@ -5,6 +5,7 @@ import asesor from "@/data/asesor.json";
 import type { DraftLine, Question } from "./orderParser";
 import { getMode, getSaleModes } from "./pricing";
 import { DEFAULT_OPTION, getOptions } from "./preparation";
+import { recipeByName, recipeIndex } from "./recipes";
 import { amountText, belowMinimum } from "./saleRules";
 import { normalize } from "./search";
 import type { ModeKey, Product, Products } from "./types";
@@ -59,21 +60,20 @@ export function portionsText(products: Products): string {
     `- Cortes magros, sin hueso: ${asado.gramosCortesMagros} g por persona`,
     `- Desde ${asadoRepartirDesdePersonas} personas, repartí entre ${asadoCortes.join(" y ")}, la mitad de la gente con cada uno.`,
     `- Acompañamientos: ${extrasAsado.map((e) => each(e.personasPorUnidad, e.producto)).join("; ")}.`,
-    `Otros platos (kilos por persona; sumá un ${Math.round((margen - 1) * 100)} % de margen):`,
-    ...asesor.recetas.flatMap((r) => (r.kgPorPersona ? `- ${r.nombre}: ${r.producto}, ${r.kgPorPersona} kg` : [])),
+    `Otros platos: los kilos por persona están en el recetario; sumá un ${Math.round((margen - 1) * 100)} % de margen.`,
     `Si no dicen cuántos son, preguntalo; para una receta suelta calculá para ${personasPorDefecto}.`,
   ].join("\n");
 }
 
-/** Qué carne va con cada plato y las recetas de la casa, de data/asesor.json. */
+/** Qué carne va con cada plato (data/asesor.json) y el índice del recetario de la casa. */
 export function cookbookText(): string {
   const { reglas, platos } = asesor.guia;
   return [
     ...reglas.map((r) => `- ${r}`),
     "Tipo de plato | cortes que van | cómo | evitar",
     ...platos.map((p) => `${p.plato} | ${p.cortes.join(", ")} | ${p.como} | ${p.evitar.join(", ")}`),
-    "Recetas de la casa (nombre | corte | además | pasos)",
-    ...asesor.recetas.map((r) => `${r.nombre} | ${r.producto} | ${r.ademas} | ${r.pasos.join(" ")}`),
+    "Recetario de la casa (corte: recetas)",
+    recipeIndex(),
   ].join("\n");
 }
 
@@ -133,7 +133,8 @@ export interface AssistantTurn {
   questions: Question[];
   /** Cortes recomendados: entran al pedido solo si el cliente acepta. */
   proposal: DraftLine[];
-  recipe: { title: string; steps: string[] } | null;
+  /** `extras`: los otros ingredientes, solo en las recetas de la casa. */
+  recipe: { title: string; steps: string[]; extras?: string } | null;
   notes: string[];
   unavailable: string[];
   showPrices: Product[];
@@ -142,7 +143,7 @@ export interface AssistantTurn {
 const INTENTS: Intent[] = ["pedido", "asesoramiento", "consulta", "confirmar", "saludo", "fuera_de_tema"];
 const UNSAFE = /\$|\bpesos\b|%|https?:|www\./i;
 
-/** Receta corta y sin importes, aunque la IA se extienda. */
+/** Si es del recetario, van los pasos de la casa. Si no, corta y sin importes aunque la IA se extienda. */
 function readRecipe(raw: unknown): AssistantTurn["recipe"] {
   if (!isRecord(raw)) return null;
   const { pasosMaximosReceta, largoMaximoPaso } = spec.limitesDeLaPagina;
@@ -151,6 +152,8 @@ function readRecipe(raw: unknown): AssistantTurn["recipe"] {
     return UNSAFE.test(text) ? "" : text.slice(0, largoMaximoPaso);
   };
   const title = clean(raw.titulo);
+  const house = recipeByName(title);
+  if (house) return { title: house.nombre, steps: house.pasos, extras: house.ademas };
   const steps = asArray(raw.pasos).map(clean).filter(Boolean).slice(0, pasosMaximosReceta);
   return title && steps.length ? { title, steps } : null;
 }

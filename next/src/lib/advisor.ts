@@ -4,14 +4,14 @@
 import asesor from "@/data/asesor.json";
 import { toSavedItem, type SavedRecipe } from "./account/data";
 import { parseOrder, type Choice, type DraftLine } from "./orderParser";
+import { recipes as recetas, type Recipe } from "./recipes";
 import { getMode, money } from "./pricing";
 import { DEFAULT_OPTION } from "./preparation";
 import { amountText } from "./saleRules";
 import { normalize } from "./search";
 import type { Products } from "./types";
 
-const { porciones, recetas } = asesor;
-type Recipe = (typeof recetas)[number];
+const { porciones } = asesor;
 
 /** Lo que el chat recuerda entre mensajes mientras pregunta. */
 export interface Memory {

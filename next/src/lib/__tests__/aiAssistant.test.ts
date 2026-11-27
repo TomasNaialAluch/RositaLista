@@ -187,6 +187,18 @@ describe("control de la respuesta de la IA", () => {
     expect(turn.recipe!.steps[0]).toHaveLength(140);
     expect(turn.recipe!.steps.join()).not.toContain("$");
   });
+  it("completa con los pasos de la casa una receta del recetario", () => {
+    const receta = { titulo: "hamburguesas CASERAS", pasos: [] };
+    const turn = readAssistantResponse(answer({ receta }), [], products)!;
+    expect(turn.recipe!.title).toBe("Hamburguesas caseras");
+    expect(turn.recipe!.steps).toHaveLength(3);
+    expect(turn.recipe!.extras).toContain("chorizo");
+  });
+  it("le pasa a la IA los nombres del recetario por corte, sin los pasos", () => {
+    const prompt = buildSystemPrompt(products);
+    expect(prompt).toContain("Roastbeef: Sopa de calabaza con roast beef desmechado");
+    expect(prompt).not.toContain("Herví la calabaza");
+  });
   it("rechaza lo que no tiene la forma esperada", () => {
     for (const bad of [null, "texto", {}, { intencion: "otra", items: [] }]) {
       expect(readAssistantResponse(bad, [], products)).toBeNull();

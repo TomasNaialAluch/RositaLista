@@ -166,7 +166,10 @@ export function ChatAssistant({
     const recipe = turn.recipe && {
       id: `ia-${normalize(turn.recipe.title).replace(/[^a-z0-9]+/g, "-")}`,
       title: turn.recipe.title,
-      text: turn.recipe.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"),
+      text: [
+        ...(turn.recipe.extras ? [`Además: ${turn.recipe.extras}.`] : []),
+        ...turn.recipe.steps.map((s, i) => `${i + 1}. ${s}`),
+      ].join("\n"),
       items: turn.proposal.map((l) => toSavedItem({ ...l, category: l.catKey, product: l.item })),
     };
     const proposal = turn.proposal.length ? turn.proposal : undefined;
