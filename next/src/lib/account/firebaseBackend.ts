@@ -75,7 +75,10 @@ export function createFirebaseBackend(config: FirebaseConfig): AccountBackend {
         await user.getIdToken(true);
       }),
     signIn: (email, password) => friendly(() => signInWithEmailAndPassword(auth, email.trim(), password)),
-    signInWithGoogle: () => friendly(() => signInWithPopup(auth, new GoogleAuthProvider())),
+    // El botón de Google aparece solo cuando ese ingreso está habilitado en la consola.
+    ...(process.env.NEXT_PUBLIC_GOOGLE === "1" && {
+      signInWithGoogle: () => friendly(() => signInWithPopup(auth, new GoogleAuthProvider())),
+    }),
     resetPassword: (email) => friendly(() => sendPasswordResetEmail(auth, email.trim())),
     signOut: () => friendly(() => signOut(auth)),
     watchData(uid, callback, onError) {
