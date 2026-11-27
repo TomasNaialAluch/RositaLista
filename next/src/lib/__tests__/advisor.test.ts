@@ -92,10 +92,13 @@ describe("consejos de cantidad", () => {
     expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|8"]);
     expect(a.extras!.map((e) => `${e.line.item.name}|${e.line.qty}`)).toContain("Chorizo Puro Cerdo|8");
   });
-  it("bases: asado 1 kg por persona, otros con hueso 880 g, magros 550 g", () => {
-    expect(asadoPortion("Asado del Medio", "Cortes con hueso")).toBe(1);
-    expect(asadoPortion("Ribs", "Cortes con hueso")).toBe(0.88);
-    expect(asadoPortion("Vacío", "Cortes magros")).toBe(0.55);
+  it("bases: con hueso 1 kg por persona, magros 550 g", () => {
+    expect(asadoPortion("Cortes con hueso")).toBe(1);
+    expect(asadoPortion("Cortes magros")).toBe(0.55);
+    // La barrita de "Calcular asado" usa 1 kg para los mismos cortes con hueso.
+    const bone = items.filter((i) => i.cut === "Cortes con hueso");
+    expect(bone.map((i) => i.indiceAsado)).toEqual(bone.map(() => 1));
+    expect(items.find((i) => i.name === "Vacío")!.indiceAsado).toBe(0.5);
     expect(short(ask("receta de asado a la parrilla para 5")!.proposal)).toEqual(["Asado del Medio|kilo|5"]);
   });
   it("asado para 3: un solo corte", () => {

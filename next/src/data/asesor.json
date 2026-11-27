@@ -10,8 +10,7 @@
       ],
       "criterio": "Para la comida, la cantidad por persona depende de cada corte que se elija. Son gramos de carne cruda, ya con el margen para que no falte. El hueso pesa, por eso esos cortes llevan más.",
       "gramosCortesMagros": 550,
-      "gramosCortesConHueso": 880,
-      "gramosPorCorte": { "Asado del Medio": 1000 }
+      "gramosCortesConHueso": 1000
     },
     "asadoRepartirDesdePersonas": 10,
     "asadoCortes": ["Asado del Medio", "Vacío"],

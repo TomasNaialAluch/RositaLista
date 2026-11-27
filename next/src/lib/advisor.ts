@@ -40,10 +40,9 @@ function find(products: Products, name: string) {
 }
 
 /** Kilos por persona de un corte en un asado, según las bases de asesor.json. */
-export function asadoPortion(name: string, cut?: string): number {
-  const { gramosPorCorte, gramosCortesConHueso, gramosCortesMagros } = porciones.asado;
-  const own = (gramosPorCorte as Record<string, number>)[name];
-  return (own ?? (cut === "Cortes con hueso" ? gramosCortesConHueso : gramosCortesMagros)) / 1000;
+export function asadoPortion(cut?: string): number {
+  const { gramosCortesConHueso, gramosCortesMagros } = porciones.asado;
+  return (cut === "Cortes con hueso" ? gramosCortesConHueso : gramosCortesMagros) / 1000;
 }
 
 const grams = (kg: number) => (kg >= 1 ? `${kg} kg` : `${Math.round(kg * 1000)} g`);
@@ -99,7 +98,7 @@ export function asadoPlan(products: Products, count: number): Advice {
   const portions: string[] = [];
   const lines = cuts.flatMap((name) => {
     // La porción depende del corte: con hueso hace falta más que de uno magro.
-    const perPerson = asadoPortion(name, find(products, name)?.item.cut);
+    const perPerson = asadoPortion(find(products, name)?.item.cut);
     const sale = sellable(products, name, (count / cuts.length) * perPerson);
     if (!sale) return [];
     portions.push(`${grams(perPerson)} de ${name}`);
@@ -121,7 +120,7 @@ export function asadoPlan(products: Products, count: number): Advice {
 export function recipeAdvice(products: Products, recipe: Recipe, count?: number): Advice {
   const diners = count ?? porciones.personasPorDefecto;
   // A la parrilla vale la porción de asado (ya con margen); el resto tiene la suya, más el margen.
-  const base = recipe.kgPorPersona ?? asadoPortion(recipe.producto, find(products, recipe.producto)?.item.cut);
+  const base = recipe.kgPorPersona ?? asadoPortion(find(products, recipe.producto)?.item.cut);
   const needed = diners * base * (recipe.porcionDeAsado ? 1 : porciones.margen);
   const sale = sellable(products, recipe.producto, needed, recipe.preparacion)!;
   const yields = Math.floor(sale.kg / base + 1e-9);
