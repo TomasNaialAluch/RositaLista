@@ -212,9 +212,10 @@ export function readAssistantResponse(raw: unknown, draft: DraftLine[], products
     const read = readItem(rawItem, index);
     const replacing = isRecord(rawItem) && rawItem.accion === "reemplazar";
     if (isRecord(rawItem) && rawItem.accion === "sugerir") {
-      // Una sugerencia nunca baja del mínimo: se lleva a lo que se puede vender.
+      // Una sugerencia nunca baja del mínimo: se lleva a lo que se puede vender. No se avisa "anoté",
+      // porque todavía no entra al pedido: la cantidad se ve en la propuesta.
       const minimum = read && read.mode === "kilo" ? getMode(read.item, "kilo")?.minQty : undefined;
-      const line = read && toLine(minimum ? { ...read, qty: Math.max(read.qty, minimum) } : read, notes);
+      const line = read && toLine(minimum ? { ...read, qty: Math.max(read.qty, minimum) } : read, []);
       if (line) proposal.push(line);
       else rejected = true;
       continue;

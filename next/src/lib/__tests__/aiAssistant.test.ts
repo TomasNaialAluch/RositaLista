@@ -178,6 +178,7 @@ describe("control de la respuesta de la IA", () => {
     )!;
     expect(turn.draft).toEqual([]);
     expect(short(turn.proposal)).toEqual(["Vacío|kilo|3"]);
+    expect(turn.notes.join()).not.toContain("anoté");
   });
   it("recorta recetas largas y descarta pasos con importes", () => {
     const pasos = ["a".repeat(500), "Sale $ 100", "b", "c", "d"];
