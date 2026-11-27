@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Reglas del proyecto rosita-lista (propio de la lista de precios). Todo lo que no se permite acá,
+// queda prohibido: en particular, los contadores de uso del asistente solo los toca el servidor.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /listaUsuarios/{userId} {
+      // Cada persona lee y escribe solamente su propio documento.
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['favorites', 'recipes', 'orders'])
+        && request.resource.data.favorites is list && request.resource.data.favorites.size() <= 200
+        && request.resource.data.recipes is list && request.resource.data.recipes.size() <= 50
+        && request.resource.data.orders is list && request.resource.data.orders.size() <= 20;
+      allow delete: if false;
+    }
+  }
+}

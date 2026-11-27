@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { addRecipe } from "@/lib/account/data";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
 import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
+import { askAssistant, assistantUrl, turnText, type PastTurn } from "@/lib/assistantClient";
+import type { AssistantTurn } from "@/lib/aiAssistant";
+import { toSavedItem } from "@/lib/account/data";
 import { getAllEntries, getConfig } from "@/lib/cartStore";
 import { openCart } from "@/lib/cartUi";
 import { addDraftToCart, describeLine, draftTotals, lineKey, mergeLines } from "@/lib/orderDraft";
@@ -53,6 +56,8 @@ export function ChatAssistant({
   const [wantsMore, setWantsMore] = useState(false);
   const memory = useRef<Memory>({});
   const account = useAccount();
+  const [thinking, setThinking] = useState(false);
+  const past = useRef<PastTurn[]>([]);
   const nextId = useRef(1);
   const panelRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -74,7 +79,7 @@ export function ChatAssistant({
       offer && last
         ? log.scrollTop + last.getBoundingClientRect().top - log.getBoundingClientRect().top - 12
         : log.scrollHeight;
-  }, [messages, draft, questions, offer, step]);
+  }, [messages, draft, questions, offer, step, thinking]);
 
   const msg = (from: Message["from"], text: string): Message => ({ id: nextId.current++, from, text });
   const say = (...added: Message[]) => setMessages((m) => [...m, ...added]);
@@ -88,6 +93,7 @@ export function ChatAssistant({
     setOffer({ replies: STARTERS });
     setWantsMore(false);
     memory.current = {};
+    past.current = [];
     onStep("closed");
     openCart();
   }
@@ -131,9 +137,41 @@ export function ChatAssistant({
     );
   }
 
+  /** Aplica lo que respondió la IA (ya validado contra el catálogo). */
+  function applyTurn(text: string, turn: AssistantTurn) {
+    if (turn.intent === "confirmar" && turn.draft.length > 0 && !turn.questions.length) return confirm();
+    const answerText = turnText(turn);
+    past.current = [
+      ...past.current,
+      { role: "user" as const, content: text },
+      { role: "assistant" as const, content: turn.reply },
+    ].slice(-6);
+    setDraft(turn.draft);
+    setQuestions(turn.questions.map((q) => ({ ...q, id: nextId.current++ })));
+    const recipe = turn.recipe && {
+      id: `ia-${normalize(turn.recipe.title).replace(/[^a-z0-9]+/g, "-")}`,
+      title: turn.recipe.title,
+      text: turn.recipe.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"),
+      items: turn.proposal.map((l) => toSavedItem({ ...l, category: l.catKey, product: l.item })),
+    };
+    const proposal = turn.proposal.length ? turn.proposal : undefined;
+    setOffer(proposal || recipe ? { proposal, recipe: recipe ?? undefined } : null);
+    setWantsMore(false);
+    say(msg("bot", answerText));
+  }
+
+  async function askAI(url: string, text: string) {
+    say(msg("user", text));
+    setThinking(true);
+    const turn = await askAssistant(url, text, draft, past.current, products);
+    setThinking(false);
+    if (turn) applyTurn(text, turn);
+    else sendWithRules(text, false);
+  }
+
   function send(raw: string) {
     const text = raw.trim();
-    if (!text) return;
+    if (!text || thinking) return;
     setInput("");
     const user = msg("user", text);
     const plain = normalize(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
@@ -161,6 +199,15 @@ export function ChatAssistant({
       return;
     }
 
+    const url = assistantUrl();
+    if (url) void askAI(url, text);
+    else sendWithRules(text, true);
+  }
+
+  /** Sin IA (o si no contesta): las reglas fijas. `echo` repite el mensaje del cliente en el chat. */
+  function sendWithRules(text: string, echo: boolean) {
+    const plain = normalize(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+    const user = echo ? [msg("user", text)] : [];
     // Consultas al carnicero: cuánto llevar, recetas, ideas.
     const advice = advise(text, products, memory.current, draft);
     if (advice) {
@@ -168,7 +215,7 @@ export function ChatAssistant({
       memory.current = remembered;
       setOffer(offered);
       setWantsMore(!offered.proposal);
-      say(user, msg("bot", answerText));
+      say(...user, msg("bot", answerText));
       return;
     }
 
@@ -204,7 +251,7 @@ export function ChatAssistant({
       ...qs.filter((q) => !q.choices.some((c) => named.has(c.line.item.name))),
       ...result.questions.map((q) => ({ ...q, id: nextId.current++ })),
     ]);
-    say(user, ...replies.map((r) => msg("bot", r)));
+    say(...user, ...replies.map((r) => msg("bot", r)));
   }
 
   function answer(question: PendingQuestion, choice: Choice) {
@@ -267,7 +314,13 @@ export function ChatAssistant({
                 ))}
               </div>
 
-              {offer && (
+              {thinking && (
+                <p className="chat-bubble chat-bubble--bot chat-thinking" role="status">
+                  Escribiendo<span aria-hidden="true">…</span>
+                </p>
+              )}
+
+              {offer && !thinking && (
                 <div className="chat-offer">
                   {offer.proposal && (
                     <div className="chat-choices">
@@ -336,6 +389,7 @@ export function ChatAssistant({
                           <button
                             type="button"
                             className="chat-remove"
+                            disabled={thinking}
                             aria-label={`Quitar ${line.item.name}`}
                             onClick={() => setDraft((ds) => ds.filter((l) => lineKey(l) !== lineKey(line)))}
                           >
@@ -360,7 +414,7 @@ export function ChatAssistant({
                 </section>
               )}
 
-              {questions.map((q) => (
+              {!thinking && questions.map((q) => (
                 <div key={q.id} className="chat-question">
                   <p className="chat-bubble chat-bubble--bot">{q.text}</p>
                   <div className="chat-choices">
@@ -373,7 +427,7 @@ export function ChatAssistant({
                 </div>
               ))}
 
-              {draft.length > 0 && questions.length === 0 && !offer?.proposal && !wantsMore && (
+              {!thinking && draft.length > 0 && questions.length === 0 && !offer?.proposal && !wantsMore && (
                 <div className="chat-question">
                   <p className="chat-bubble chat-bubble--bot">¿Tu pedido está completo?</p>
                   <button type="button" className="chat-btn chat-btn--primary chat-confirm" onClick={confirm}>
@@ -410,7 +464,7 @@ export function ChatAssistant({
                   }
                 }}
               />
-              <button type="submit" className="chat-send" disabled={!input.trim()}>
+              <button type="submit" className="chat-send" disabled={!input.trim() || thinking}>
                 Enviar
               </button>
             </form>

@@ -127,6 +127,9 @@ body.chat-open { overflow: hidden; }
 }
 
 .chat-saved { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+.chat-thinking { animation: chat-latido 1.2s ease-in-out infinite; }
+@keyframes chat-latido { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .chat-thinking { animation: none; } }
 .chat-offer { display: flex; flex-direction: column; gap: 8px; }
 .chat-choice--primary { background: var(--rosita-pink-dark); border-color: var(--rosita-pink-dark); color: #fff; }
 .chat-choice--soft { background: var(--rosita-pink-light); border-color: var(--rosita-pink-light); }

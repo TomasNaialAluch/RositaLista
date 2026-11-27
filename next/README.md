@@ -35,15 +35,25 @@ El mismo chat hace de carnicero (`lib/advisor.ts`): calcula cuánto llevar segú
 sugiere acompañamientos y pregunta si el pedido está completo. Porciones, margen y recetas se editan en
 `src/data/asesor.json`. Las cantidades nunca bajan de lo que se puede vender y nada se agrega sin confirmar.
 
-## Asistente con IA (todavía sin conectar)
+## Asistente con IA
 
-- `src/ai/asistente.json` — instrucciones, límites, esquema de respuesta, topes y ejemplos. Es lo que se edita
-  para cambiar el comportamiento.
-- `src/lib/aiAssistant.ts` — suma el catálogo (`buildSystemPrompt`, `buildResponseSchema`) y controla la
-  respuesta antes de tocar el pedido (`readAssistantResponse`).
+- `src/ai/asistente.json` y `src/data/asesor.json` — comportamiento, formato de respuesta y bases del carnicero.
+- `../functions/` — servidor (Cloud Function `asistente`): arma las instrucciones, limita el uso y llama a la
+  API de Claude. La clave es un secreto del proyecto, nunca va en el código ni en la página.
+- `src/lib/assistantClient.ts` — la página la consulta en `/api/asistente`, valida la respuesta y, si falla, sigue
+  con las reglas fijas. En desarrollo no hay servidor: se usan las reglas.
 
-El esquema sigue el formato de salidas estructuradas de la API de Claude (`output_config.format`). Falta el
-servidor que llame al modelo: la clave no puede ir en el sitio estático. Hoy el chat usa `orderParser.ts`.
+Para ponerlo en marcha (proyecto `rosita-lista`, requiere el plan Blaze):
+
+```
+firebase functions:secrets:set ANTHROPIC_API_KEY
+firebase deploy --only functions,firestore:rules
+firebase deploy --only hosting
+```
+
+Opcionales (en `functions/.env`): `ASISTENTE_MODELO` (por defecto `claude-opus-5-5`),
+`ASISTENTE_LIMITE_POR_PERSONA` (40 por día) y `ASISTENTE_LIMITE_DIARIO` (500). Si cambian precios o productos,
+hay que volver a publicar la función.
 
 ## Cuentas
 
@@ -52,8 +62,8 @@ Comprar no pide cuenta. Con cuenta: favoritos, historial de pedidos para repetir
 - `src/lib/account/` — datos (`data.ts`), estado (`store.ts`) y dos formas de guardarlos: Firebase y un modo de
   prueba local que solo existe en desarrollo.
 - Para usar Firebase: copiar `.env.example` como `.env.local`, activar en la consola Authentication (correo y
-  Google) y agregar el bloque de `firebase/firestore.rules.fragmento` a las reglas del proyecto.
-- Las reglas no están en `firebase.json` a propósito: publicarlas reemplazaría las de otras apps del proyecto.
+  Google) y agregar el bloque de `firebase/firestore.rules` (ya publicado en `rosita-lista`).
+- Las reglas del proyecto propio están en `firebase/firestore.rules`.
 
 ## Propuestas de diseño
 
@@ -75,7 +85,7 @@ selector para compararlas con la actual. Están en `src/styles/temas/temas.css`;
 
 ## Publicación (Firebase Hosting)
 
-La configuración está en la raíz del repo (`firebase.json` y `.firebaserc`, proyecto `rosita-b76eb`).
+La configuración está en la raíz del repo (`firebase.json` y `.firebaserc`, proyecto `rosita-lista`).
 Desde la raíz:
 
 ```
@@ -85,5 +95,4 @@ firebase deploy --only hosting           # reemplaza el sitio publicado
 
 Los dos corren antes los tests y el build, y publican `next/out`. La versión estática no se ve afectada.
 
-Ojo: al 27/11/2026 el sitio publicado en ese proyecto es otra app ("Rosita - Tienda Online", con inicio de
-sesión). `firebase deploy` la reemplaza.
+El proyecto anterior (`rosita-b76eb`) tiene otra app publicada y no se toca.
