@@ -157,6 +157,9 @@ shape = (
 )
 with open("public/rosa-contorno.svg", "w", encoding="utf-8", newline="\n") as out:
     out.write(shape)
+# Solo el borde del contorno: el filo de vidrio del Orbe.
+with open("public/rosa-borde.svg", "w", encoding="utf-8", newline="\n") as out:
+    out.write(shape.replace(f'fill="{COLOR}"', 'fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="56"'))
 # La rosa completa en blanco suave: marca de agua sobre fondos de color.
 with open("public/rosa-marca.svg", "w", encoding="utf-8", newline="\n") as out:
     out.write(svg.replace(f'fill="{COLOR}"', 'fill="#ffffff" fill-opacity="0.5"'))

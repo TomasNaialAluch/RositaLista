@@ -64,7 +64,7 @@ export function Orbe({ categories, onSelectCategory }: { categories: Products; o
         wrap.style.removeProperty("--orbe-elevated-top");
         return;
       }
-      const circleHeight = circleRef.current?.offsetHeight ?? 54;
+      const circleHeight = circleRef.current?.offsetHeight ?? 56;
       const top = Math.max(ELEVATE_MIN_TOP, modal.getBoundingClientRect().top - circleHeight - ELEVATE_MARGIN);
       wrap.style.setProperty("--orbe-elevated-top", `${top}px`);
     };

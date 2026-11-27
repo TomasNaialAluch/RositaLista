@@ -31,11 +31,14 @@
   top: var(--orbe-elevated-top, 18px);
 }
 
+/* Vidrio con la forma del contorno de la rosa del logo. La máscara recortaría un box-shadow o un
+   borde: la sombra va aparte (.orbe-wrap::before) y el filo es el SVG del borde (::after). */
 .orbe-circle {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  width: 60px;
+  height: 56px;
+  border: 0;
+  -webkit-mask: url("/rosa-contorno.svg") center / 100% 100% no-repeat;
+  mask: url("/rosa-contorno.svg") center / 100% 100% no-repeat;
   padding: 0;
   position: relative;
   overflow: hidden;
@@ -43,7 +46,29 @@
   background: rgba(255, 255, 255, 0.12);
   -webkit-backdrop-filter: blur(10px) saturate(180%);
   backdrop-filter: blur(10px) saturate(180%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.orbe-circle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/rosa-borde.svg") center / 100% 100% no-repeat;
+}
+
+.orbe-circle:focus-visible::after {
+  filter: brightness(0.3);
+}
+
+.orbe-wrap::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 14px;
+  height: 58px;
+  background: radial-gradient(closest-side, rgba(60, 10, 25, 0.32), rgba(60, 10, 25, 0));
+  z-index: -1;
+  pointer-events: none;
 }
 
 .orbe-circle--enter {
