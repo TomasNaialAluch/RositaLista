@@ -74,10 +74,10 @@ html[data-estilo="a"] .intro h1 { font-size: 3rem; font-style: italic; font-weig
 html[data-estilo="a"] .intro-chat-btn { background: var(--verde); }
 html[data-estilo="a"] .category-title { font-size: 2rem; font-style: italic; font-weight: 700; }
 html[data-estilo="a"] .rc-grid { gap: 14px 12px; }
-/* Cada tarjeta tiene la forma de la rosa del logo (solo el contorno, public/rosa-contorno.svg). En el
-   código sigue siendo un rectángulo: el fondo se recorta y el contenido va en la zona del centro.
-   Van de a dos en el teléfono, con solo lo importante: nombre, precio por kilo y agregar. */
-html[data-estilo="a"] .rc-grid { grid-template-columns: 1fr 1fr; gap: 8px 2px; padding: 8px 0 22px; }
+/* Cada tarjeta tiene la forma de la rosa del logo (solo el contorno, public/rosa-contorno.svg),
+   estirada a lo alto para que entre toda la información de a dos por fila. En el código sigue siendo un
+   rectángulo: el fondo se recorta y el contenido va en la zona del centro. */
+html[data-estilo="a"] .rc-grid { grid-template-columns: 1fr 1fr; gap: 10px 4px; padding: 8px 0 22px; }
 @media (min-width: 700px) {
   html[data-estilo="a"] .rc-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
 }
@@ -90,15 +90,15 @@ html[data-estilo="a"] .rc-card {
   justify-self: center;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
-  max-width: 300px;
-  min-height: 0;
-  aspect-ratio: 1055 / 985;
+  max-width: 260px;
+  /* Alto mínimo según el ancho; si un corte tiene mucho texto, la rosa se estira un poco más. */
+  min-height: min(330px, 86vw);
   overflow: visible;
   text-align: center;
   /* Los márgenes (en % del ancho) mantienen el texto dentro del contorno. */
-  padding: 12% 13% 8% 16%;
+  padding: 25% 10% 32% 12%;
   border: none;
   border-radius: 0;
   background: none;
@@ -117,18 +117,24 @@ html[data-estilo="a"] .rc-card::before {
   mask: url("/rosa-contorno.svg") center / 100% 100% no-repeat;
 }
 /* En el pedido: la rosa cambia de color. */
-html[data-estilo="a"] .rc-card:has(.rc-in-cart)::before { background: #d3e2ce; }
+html[data-estilo="a"] .rc-card:has(.rc-stepper)::before { background: #d3e2ce; }
 html[data-estilo="a"] .rc-card--pulse { box-shadow: none; }
-html[data-estilo="a"] .rc-name { display: block; width: 100%; overflow: visible; flex-shrink: 0; margin: 0; font-family: var(--f-titulo); font-size: clamp(1.05rem, 10.5cqw, 1.8rem); font-weight: 700; line-height: 1; text-wrap: balance; }
+html[data-estilo="a"] .rc-card .fav-btn { position: static; flex-shrink: 0; width: 44px; height: 32px; }
 html[data-estilo="a"] .rc-card--fav .rc-name { padding: 0; }
-html[data-estilo="a"] .rc-name button { padding: 0; border: none; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
-html[data-estilo="a"] .rc-price { flex-shrink: 0; margin: 0; font-size: clamp(1.15rem, 11cqw, 1.8rem); font-weight: 800; line-height: 1.2; white-space: nowrap; }
-html[data-estilo="a"] .rc-price small { font-size: 0.62em; font-weight: 700; color: var(--text); }
-html[data-estilo="a"] .rc-action { flex-shrink: 0; margin: 2px 0 0; }
-html[data-estilo="a"] .rc-add-btn { background: var(--verde); }
-html[data-estilo="a"] .rc-add-btn--round { width: 44px; height: 44px; min-height: 0; padding: 0; font-size: 1.7rem; font-weight: 600; line-height: 1; }
-html[data-estilo="a"] .rc-in-cart { min-height: 44px; padding: 0 14px; border: none; border-radius: 999px; background: var(--verde); color: #fff; font-size: 0.85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
-html[data-estilo="a"] .rc-select-btn { min-height: 44px; padding-inline: 12px; }
+html[data-estilo="a"] .rc-name { display: block; width: 100%; overflow: visible; flex-shrink: 0; margin: 0; font-family: var(--f-titulo); font-size: 1.3rem; font-weight: 700; line-height: 1.02; text-wrap: balance; }
+html[data-estilo="a"] :is(.rc-meta, .rc-price-alt) { display: block; overflow: visible; flex-shrink: 0; margin: 0; font-size: 0.74rem; line-height: 1.3; color: var(--text); text-wrap: balance; }
+html[data-estilo="a"] .rc-price { flex-shrink: 0; margin: 3px 0 0; font-size: clamp(0.95rem, 10.5cqw, 1.35rem); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+html[data-estilo="a"] .rc-action { flex-shrink: 0; width: 90%; margin: 6px 0 0; }
+html[data-estilo="a"] .rc-add-btn { min-height: 44px; padding-inline: 4px; background: var(--verde); }
+html[data-estilo="a"] .rc-stepper { background: var(--card-bg); }
+html[data-estilo="a"] .rc-qty { font-size: 0.78rem; white-space: nowrap; }
+html[data-estilo="a"] .rc-select-btn { min-height: 44px; padding-inline: 8px; }
+/* Teléfonos angostos: letra un punto más chica para que nada se salga. */
+@media (max-width: 345px) {
+  html[data-estilo="a"] .rc-name { font-size: 1.1rem; }
+  html[data-estilo="a"] :is(.rc-meta, .rc-price-alt) { font-size: 0.68rem; }
+  html[data-estilo="a"] .rc-step-btn { width: 30px; height: 36px; }
+}
 
 /* Ficha del producto (se abre al tocar la rosa). */
 html[data-estilo="a"] .rc-sheet-intro { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; color: var(--text-muted); }
