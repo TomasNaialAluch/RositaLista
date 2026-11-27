@@ -143,4 +143,18 @@ svg = (
 )
 with open("public/rosa.svg", "w", encoding="utf-8", newline="\n") as out:
     out.write(svg)
+
+
+def area(c):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(c, c[1:] + c[:1]))) / 2
+
+
+# Solo el borde de afuera (sin los pétalos): es la forma de las tarjetas.
+outer = max(range(len(outline)), key=lambda i: area(outline[i]))
+shape = (
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" preserveAspectRatio="none">'
+    f'<path fill="{COLOR}" d="{parts[outer]}"/></svg>\n'
+)
+with open("public/rosa-contorno.svg", "w", encoding="utf-8", newline="\n") as out:
+    out.write(shape)
 print(box, "contornos:", len(outline), "puntos:", sum(map(len, outline)), "bytes:", len(svg))
