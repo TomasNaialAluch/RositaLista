@@ -1,5 +1,90 @@
 # Rosita – Carnicería Premium 🥩
 
+Lista de precios y pedidos de **Rosita Carnicería Premium**. El pedido se envía por WhatsApp.
+
+## Publicado
+
+| Qué | Link | De dónde sale |
+|---|---|---|
+| **Versión Next (la actual)** | https://rosita-lista.web.app/ | rama `Next`, carpeta `next/`, Firebase Hosting (proyecto `rosita-lista`) |
+| Versión estática anterior | https://tomasnaialaluch.github.io/RositaLista/ | GitHub Pages |
+
+## Seguir en otra computadora
+
+El trabajo nuevo está en la rama **`Next`**. `main` tiene solo la versión estática.
+
+### 1. Instalar
+
+- [Git](https://git-scm.com/)
+- [Node.js](https://nodejs.org/) 22 o más nuevo (se trabajó con 22.14)
+- Solo para publicar: `npm install -g firebase-tools`
+
+### 2. Bajar y levantar
+
+```
+git clone -b Next https://github.com/TomasNaialAluch/RositaLista.git
+cd RositaLista/next
+npm install
+npm run dev
+```
+
+Se abre en http://localhost:3100. Antes de subir cambios:
+
+```
+npm test
+npm run build
+```
+
+### 3. Qué cambia en local
+
+`npm run dev` no lee `next/.env.production`. Sin un archivo `next/.env.local`:
+
+- las cuentas funcionan en modo de prueba (solo en ese navegador);
+- el chat contesta con reglas fijas, sin IA.
+
+Para probar con Firebase y Gemini:
+
+1. Crear `next/.env.local` con las variables de `next/.env.production` (ese archivo no se sube a Git).
+2. Correr `npm run dev`, abrir la página y copiar el token de depuración de App Check que sale en la consola del navegador.
+3. Registrar ese token en la consola de Firebase → App Check. Es distinto en cada computadora.
+
+Con esa configuración se usa el proyecto real: las consultas gastan el cupo de Gemini y las cuentas se guardan de verdad.
+
+### 4. Publicar
+
+Desde la raíz del repo, con la cuenta de Google que tiene acceso al proyecto:
+
+```
+firebase login
+firebase hosting:channel:deploy prueba
+firebase deploy --only hosting
+```
+
+El segundo comando crea una URL temporal para probar. El tercero **reemplaza el sitio publicado**. Los dos corren
+antes los tests y el build, así que hace falta haber hecho `npm install` en `next/`.
+
+El proyecto `rosita-b76eb` tiene otra app publicada y no se toca (aparece en `.claude/launch.json`, en el
+emulador `firebase`).
+
+### 5. Dónde está cada cosa
+
+| Qué querés cambiar | Dónde |
+|---|---|
+| Precios y productos | `next/src/data/products.json` |
+| Envío, mínimos y WhatsApp | `next/src/data/config.json` |
+| Cómo contesta el chat | `next/src/ai/asistente.json` y `next/src/data/asesor.json` |
+| Recetas y árbol de consultas | `next/src/data/recetario.json` y `next/src/data/arbol.json` |
+| Topes de uso de la IA | `next/src/data/limitesChat.json` |
+| Lógica y tests | `next/src/lib/` |
+| Pantallas y estilos | `next/src/components/` y `next/src/styles/` |
+
+El detalle técnico está en [`next/README.md`](next/README.md). Los precios están duplicados: `data/` es de la
+versión estática y `next/src/data/` de la Next; un cambio en una no pasa a la otra, y hoy `products.json` ya es distinto entre las dos.
+
+---
+
+# Versión estática (anterior)
+
 Página estática de la lista de precios de **Rosita Carnicería Premium**, pensada para publicarse en **GitHub Pages**.
 
 ## Objetivo
