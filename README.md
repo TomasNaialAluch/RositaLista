@@ -6,12 +6,12 @@ Lista de precios y pedidos de **Rosita Carnicería Premium**. El pedido se enví
 
 | Qué | Link | De dónde sale |
 |---|---|---|
-| **Versión Next (la actual)** | https://rosita-lista.web.app/ | rama `Next`, carpeta `next/`, Firebase Hosting (proyecto `rosita-lista`) |
+| **Versión Next (la actual)** | https://rosita-lista.web.app/ | carpeta `next/`, Firebase Hosting (proyecto `rosita-lista`) |
 | Versión estática anterior | https://tomasnaialaluch.github.io/RositaLista/ | GitHub Pages |
 
 ## Seguir en otra computadora
 
-El trabajo nuevo está en la rama **`Next`**. `main` tiene solo la versión estática.
+Todo está en **`main`**: la versión actual en `next/` y la estática anterior en la raíz.
 
 ### 1. Instalar
 
@@ -22,7 +22,7 @@ El trabajo nuevo está en la rama **`Next`**. `main` tiene solo la versión est�
 ### 2. Bajar y levantar
 
 ```
-git clone -b Next https://github.com/TomasNaialAluch/RositaLista.git
+git clone https://github.com/TomasNaialAluch/RositaLista.git
 cd RositaLista/next
 npm install
 npm run dev
