@@ -4,6 +4,11 @@ rules_version = '2';
 // queda prohibido: en particular, los contadores de uso del asistente solo los toca el servidor.
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /catalogo/{docId} {
+      // Precios: cualquiera los lee, solo el admin los edita.
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email == 'tomasaluch@admin.rosita-lista.local';
+    }
     match /listaUsuarios/{userId} {
       // Cada persona lee y escribe solamente su propio documento.
       allow read: if request.auth != null && request.auth.uid == userId;
