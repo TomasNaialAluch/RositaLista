@@ -12,6 +12,7 @@ import { getActiveTicketId, getConfig, getTicket, getTicketEntries, getTicketOrd
 import { countToday, isClosed, MESSAGES, NO_USAGE, register, shouldNudge, usedToday } from "@/lib/chatBudget";
 import { openCart } from "@/lib/cartUi";
 import { applyOrderChanges, cartLines, describeLine, draftTotals, lineKey, mergeLines, removedLines, stillThere } from "@/lib/orderDraft";
+import { describeChange, MODIFY, REMOVE_ANYWHERE, removeFromOrder, replaceInOrder } from "@/lib/orderEdit";
 import { amountText, parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
 import { DEFAULT_OPTION } from "@/lib/preparation";
 import { money } from "@/lib/pricing";
@@ -280,18 +281,20 @@ export function ChatAssistant({
 
     // "Borralo", "me agregaste cualquier cosa": se refiere a lo último que sumó el chat, no a todo.
     const everything = REMOVE.test(plain) && /\btodo\b/.test(plain);
-    if (REMOVE.test(plain) || COMPLAINT.test(plain)) {
-      const target = parseOrder(plain.replace(REMOVE, ""), products);
-      const names = new Set(
-        [...target.lines, ...target.questions.flatMap((q) => q.choices.map((c) => c.line))].map((l) => l.item.name)
-      );
-      if (names.size) {
-        const kept = draft.filter((l) => !names.has(l.item.name));
-        applyOrderChanges(draft, kept);
+    const removeWords = REMOVE.test(plain) || COMPLAINT.test(plain);
+    // "Quiero sacar el peceto", "che, quitame el vacío": el verbo puede estar en cualquier parte.
+    const removeAnywhere = !removeWords && REMOVE_ANYWHERE.test(plain) && !MODIFY.test(plain);
+    if (removeWords || removeAnywhere) {
+      const removal = removeFromOrder(plain.replace(REMOVE, ""), products, draft);
+      if (removal) {
+        applyOrderChanges(draft, removal.next);
+        const names = new Set(draft.map((l) => l.item.name).filter((n) => !removal.next.some((l) => l.item.name === n)));
         setQuestions((qs) => qs.filter((q) => !q.choices.some((c) => names.has(c.line.item.name))));
-        say(user, msg("bot", kept.length < draft.length ? "Listo, lo saqué." : "No encontré ese corte en tu pedido."));
+        say(user, msg("bot", removal.changed ? "Listo, lo saqué." : "No encontré ese corte en tu pedido."));
         return;
       }
+    }
+    if (removeWords) {
       const recent = lastAdded.current.ticket === getActiveTicketId() ? stillThere(lastAdded.current.lines, draft) : [];
       const out = everything ? draft : recent;
       say(user);
@@ -304,6 +307,19 @@ export function ChatAssistant({
         return qty > 0 ? { ...l, qty } : [];
       });
       askChange(draft, rest);
+      return;
+    }
+
+    // "El vacío que sean 4", "cambiame el peceto a 2 kilos": la cantidad nueva reemplaza a la anotada.
+    const replacement = replaceInOrder(text, plain, products, draft);
+    if (replacement) {
+      progressed();
+      applyOrderChanges(draft, replacement.next);
+      setQuestions((qs) => [...qs, ...replacement.questions.map((q) => ({ ...q, id: nextId.current++ }))]);
+      setOffer(null);
+      setWantsMore(false);
+      const done = replacement.changed.length ? [msg("bot", `Listo, lo cambié:\n${describeChange(replacement.changed)}`)] : [];
+      say(user, ...done);
       return;
     }
 
