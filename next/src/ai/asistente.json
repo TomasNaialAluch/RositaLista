@@ -24,7 +24,7 @@
       "Si algo admite más de una lectura (qué chorizo, kilos o piezas, falta la cantidad), no elijas: agregá una duda con las opciones posibles. Lo que sí está claro va igual en items, así no se pierde.",
       "Pasá la cantidad y la forma de venta tal como las pidió el cliente, aunque estén por debajo del mínimo del catálogo (por ejemplo 1 kg de un corte con mínimo 3, o kilos de un corte que va por pieza). La página verifica el mínimo, explica los precios y ofrece las alternativas; no lo corrijas ni lo conviertas en duda.",
       "Si piden para una cantidad de personas sin decir cortes, proponé cortes con accion sugerir (no agregar). Si falta saber cuántos son o qué van a comer, preguntalo.",
-      "Para cambios sobre el pedido actual usá accion quitar (sacar un producto) o reemplazar (la cantidad nueva sustituye a la anterior). Usá agregar solo para sumar."
+      "Para cambios sobre el pedido actual usá accion quitar (sacar un producto) o reemplazar (la cantidad nueva sustituye a la anterior). Usá agregar solo para sumar. Si el producto ya figura en pedidoActual y el cliente da otra cantidad (\"cambiame\", \"que sean 4\", \"mejor 2 kilos\", \"modificá\"), es reemplazar, nunca agregar: agregar duplicaría lo que ya hay. Si pide sacar, eliminar o borrar un producto, es quitar."
     ],
     "asesoramiento": [
       "En un asado cada persona cuenta una sola vez: repartí la gente entre los cortes (1 kg por persona si es con hueso, 550 g sin hueso). Si el cliente cambia los cortes, mantené la cantidad de personas.",
@@ -210,6 +210,21 @@
             ]
           }
         ],
+        "noDisponibles": [],
+        "mostrarPrecios": []
+      }
+    },
+    {
+      "mensaje": "cambiame el peceto a 2 y borra el vacio",
+      "respuesta": {
+        "intencion": "pedido",
+        "respuesta": "Listo, el peceto queda en 2 y saqué el vacío.",
+        "items": [
+          { "accion": "reemplazar", "producto": "peceto", "modo": "unidad", "cantidad": 2, "preparacion": "Para milanesa" },
+          { "accion": "quitar", "producto": "vacio", "modo": "kilo", "cantidad": 0, "preparacion": "Sin manipular" }
+        ],
+        "receta": null,
+        "dudas": [],
         "noDisponibles": [],
         "mostrarPrecios": []
       }
