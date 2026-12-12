@@ -25,7 +25,6 @@ export function ChatFab({ onClick }: { onClick: () => void }) {
               </g>
             </g>
             <g className="fab-flor">
-              <circle className="fab-halo" cx="50" cy="38" r="36" />
               <image href="/rosa.svg" x="18" y="8" width="64" height="60" />
             </g>
           </g>
