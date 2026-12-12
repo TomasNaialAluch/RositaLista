@@ -2,8 +2,8 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { suggestExtras } from "@/lib/advisor";
-import { computeProgress } from "@/lib/asado";
-import { getTicket, getTicketEntries, getTicketTotal, qtyLabel, useCart } from "@/lib/cartStore";
+import { computeProgress, MEAT_CATEGORIES } from "@/lib/asado";
+import { getTicket, getTicketEntries, getTicketTotal, kgOf, qtyLabel, useCart, type LineEntry } from "@/lib/cartStore";
 import { useOrbeElevated } from "@/lib/orbeStore";
 import { getMode, money } from "@/lib/pricing";
 import { amountText } from "@/lib/saleRules";
@@ -113,6 +113,10 @@ function PeopleModal({ initial, onConfirm, onClose }: { initial: number; onConfi
   );
 }
 
+const kgText = (kg: number) => `${(Math.round(kg * 10) / 10).toLocaleString("es-AR")} kg`;
+/** Lo que se vende por pieza dice también cuánto pesa: "2 unidades" solo no deja hacer la cuenta. */
+const amountWithKg = (e: LineEntry) => (e.unitLabel === "kg" ? qtyLabel(e) : `${qtyLabel(e)} · ~${kgText(kgOf(e))}`);
+
 const asadoTotal = (ticketId: string) => (getTicket(ticketId) ? getTicketTotal(ticketId) : 0);
 
 /** Paso 2: barra fija abajo con lo que alcanza y cuánto va. No tapa los productos. */
@@ -124,6 +128,7 @@ function MeatBar({ asado }: { asado: Asado }) {
   const { cubiertas, pct } = computeProgress(ticketId, personas);
   const total = asadoTotal(ticketId);
   const entries = getTicket(ticketId) ? getTicketEntries(ticketId) : [];
+  const meatKg = entries.filter((e) => MEAT_CATEGORIES.includes(e.category)).reduce((s, e) => s + kgOf(e), 0);
   return (
     <section className="ca-bar" aria-label="Armar el asado">
       <div className="ca-bar-inner">
@@ -149,6 +154,11 @@ function MeatBar({ asado }: { asado: Asado }) {
           )}
           <span className="ca-bar-total">{money(total)}</span>
         </p>
+        {meatKg > 0 && (
+          <p className="ca-bar-kg">
+            ~{kgText(meatKg)} de carne · {Math.round((meatKg / personas) * 100) * 10} g cada uno
+          </p>
+        )}
         <div className="ca-bar-rail">
           <div className="ca-bar-fill" style={{ width: `${pct}%` }} />
         </div>
@@ -167,7 +177,7 @@ function MeatBar({ asado }: { asado: Asado }) {
                   <li key={e.key}>
                     <span className="ca-side-name">
                       {e.product.name}
-                      <small>{qtyLabel(e)}</small>
+                      <small>{amountWithKg(e)}</small>
                     </span>
                     <strong>{money(e.qty * e.unitPrice)}</strong>
                     <button type="button" aria-label={`Quitar ${e.product.name}`} onClick={() => asado.remove(e.key)}>

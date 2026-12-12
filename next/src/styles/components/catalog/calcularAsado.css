@@ -122,6 +122,12 @@ body.ca-active .rosa-fab { bottom: calc(186px + env(safe-area-inset-bottom)); }
   color: var(--rosita-pink-dark);
 }
 
+.ca-bar-kg {
+  margin: -2px 0 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .ca-bar-rail {
   height: 8px;
   background: var(--rosita-pink-light);

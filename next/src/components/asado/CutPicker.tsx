@@ -55,6 +55,7 @@ export function CutPicker({
     );
 
   const plan = planWithCuts(products, selected, personas);
+  const kg = plan.lines.reduce((s, l) => s + (l.mode === "kilo" ? l.qty : l.qty * getMode(l.item, l.mode)!.pesoAproxKg!), 0);
   const total = plan.lines.reduce((s, l) => s + l.qty * getMode(l.item, l.mode)!.unitPrice, 0);
   const toggle = (name: string) =>
     setSelected((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
@@ -110,7 +111,7 @@ export function CutPicker({
           <>
             <p>{plan.lines.map((l) => `${amountText(l)} de ${l.item.name}`).join(" · ")}</p>
             <p>
-              <strong>{money(total)}</strong> · alcanza para {plan.cubiertas}
+              <strong>{money(total)}</strong> · ~{(Math.round(kg * 10) / 10).toLocaleString("es-AR")} kg · alcanza para {plan.cubiertas}
               {plan.cubiertas >= personas * 1.3 && ". Sobra por los mínimos: sacá algún corte para ajustar."}
             </p>
           </>
