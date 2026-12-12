@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { addRecipe } from "@/lib/account/data";
 import { planAsado, type AsadoState } from "@/lib/asadoChat";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
@@ -41,6 +41,20 @@ const GREETING =
   "Escribime tu pedido como se lo dirías al carnicero. Por ejemplo: “3 kilos de vacío y una provoleta”. También te digo cuánta carne llevar o te paso una receta.";
 const STARTERS = ["¿Cuánta carne llevo?", "Quiero una receta"];
 
+/** En pantallas anchas el pedido va en una columna al costado de la conversación. */
+const WIDE = "(min-width: 900px)";
+function useWide() {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia(WIDE);
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false
+  );
+}
+
 /**
  * Popup de entrada + chat para armar el pedido escribiendo. Anota directo en el carrito y queda montado
  * aunque esté minimizado, así la conversación no se pierde. Al confirmar, abre el pedido (checkout).
@@ -54,6 +68,7 @@ export function ChatAssistant({
   step: ChatStep;
   onStep: (step: ChatStep) => void;
 }) {
+  const wide = useWide();
   const [messages, setMessages] = useState<Message[]>([{ id: 0, from: "bot", text: GREETING }]);
   const cartVersion = useCart();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- se vuelve a leer cuando cambia el carrito
@@ -436,6 +451,46 @@ export function ChatAssistant({
     })
     .join(", ");
 
+  const orderCard = draft.length > 0 && (
+    <section className="chat-summary" aria-label="Tu pedido">
+      <h3>{tickets.length > 1 ? getTicket(getActiveTicketId()).name : "Tu pedido"}</h3>
+      <ul>
+        {draft.map((line) => {
+          const d = describeLine(line);
+          return (
+            <li key={lineKey(line)}>
+              <div>
+                <p className="chat-line-title">{d.title}</p>
+                <p className="chat-line-detail">{d.detail}</p>
+              </div>
+              <strong>{money(d.price)}</strong>
+              <button
+                type="button"
+                className="chat-remove"
+                disabled={thinking}
+                aria-label={`Quitar ${line.item.name}`}
+                onClick={() => updateOrder((ds) => ds.filter((l) => lineKey(l) !== lineKey(line)))}
+              >
+                &times;
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="chat-total">
+        <span>Total aproximado</span>
+        <strong>{money(totals.total)}</strong>
+      </p>
+      <p className="chat-hint">
+        Ya está en tu carrito. El total puede variar según el peso real de cada pieza.
+        {others && ` También tenés: ${others}.`}
+        {totalKg < minKg
+          ? ` Son ${totalKg} kg: con menos de ${minKg} kg el envío se calcula según tu barrio.`
+          : " Envío gratis."}
+      </p>
+    </section>
+  );
+
   return (
     <div
       className={"chat-overlay" + (open ? "" : " chat-overlay--hidden")}
@@ -463,199 +518,178 @@ export function ChatAssistant({
         {step === "welcome" ? (
           <div className="chat-welcome">
             <p className="chat-bubble chat-bubble--bot">¡Hola! 👋 ¿Querés hacer un pedido? Elegí cómo te queda más cómodo.</p>
-            <button type="button" className="chat-btn chat-btn--primary" onClick={() => onStep("chat")}>
-              Pedir por chat
-              <small>Escribís lo que querés y te armo el pedido</small>
-            </button>
-            <button type="button" className="chat-btn" onClick={() => onStep("closed")}>
-              Elegir de la lista
-              <small>Como siempre, tocando cada producto</small>
-            </button>
+            <div className="chat-options">
+              <button type="button" className="chat-btn chat-btn--primary" onClick={() => onStep("chat")}>
+                Pedir por chat
+                <small>Escribís lo que querés y te armo el pedido</small>
+              </button>
+              <button type="button" className="chat-btn" onClick={() => onStep("closed")}>
+                Elegir de la lista
+                <small>Como siempre, tocando cada producto</small>
+              </button>
+            </div>
           </div>
         ) : (
-          <>
-            <div ref={logRef} className="chat-log">
-              <div className="chat-messages" role="log" aria-live="polite">
-                {messages.map((m) => (
-                  <p key={m.id} className={`chat-bubble chat-bubble--${m.from}`}>
-                    {m.text}
+          <div className="chat-body">
+            <div className="chat-main">
+              <div ref={logRef} className="chat-log">
+                <div className="chat-messages" role="log" aria-live="polite">
+                  {messages.map((m) => (
+                    <p key={m.id} className={`chat-bubble chat-bubble--${m.from}`}>
+                      {m.text}
+                    </p>
+                  ))}
+                </div>
+
+                {thinking && (
+                  <p className="chat-bubble chat-bubble--bot chat-thinking" role="status">
+                    Escribiendo<span aria-hidden="true">…</span>
                   </p>
-                ))}
-              </div>
+                )}
 
-              {thinking && (
-                <p className="chat-bubble chat-bubble--bot chat-thinking" role="status">
-                  Escribiendo<span aria-hidden="true">…</span>
-                </p>
-              )}
-
-              {offer && !thinking && (
-                <div className="chat-offer">
-                  {offer.proposal && (
-                    <div className="chat-choices">
-                      <button type="button" className="chat-choice chat-choice--primary" onClick={() => acceptProposal("Sí, agregalo")}>
-                        Sí, agregar
-                      </button>
-                      <button type="button" className="chat-choice" onClick={() => declineProposal("No, gracias")}>
-                        No, gracias
-                      </button>
-                    </div>
-                  )}
-                  {offer.recipe && account.status !== "off" && (
-                    <div className="chat-choices">
-                      {account.data.recipes.some((r) => r.id === offer.recipe!.id) ? (
-                        <p className="chat-saved">🔖 Receta guardada en tu cuenta</p>
-                      ) : (
-                        <button
-                          type="button"
-                          className="chat-choice chat-choice--soft"
-                          onClick={() => {
-                            const recipe = offer.recipe!;
-                            withAccount("Ingresá o creá una cuenta para guardar la receta.", () =>
-                              updateData((d) => addRecipe(d, recipe))
-                            );
-                          }}
-                        >
-                          🔖 Guardar receta
+                {offer && !thinking && (
+                  <div className="chat-offer">
+                    {offer.proposal && (
+                      <div className="chat-choices">
+                        <button type="button" className="chat-choice chat-choice--primary" onClick={() => acceptProposal("Sí, agregalo")}>
+                          Sí, agregar
                         </button>
-                      )}
-                    </div>
-                  )}
-                  {!!offer.extras?.length && (
+                        <button type="button" className="chat-choice" onClick={() => declineProposal("No, gracias")}>
+                          No, gracias
+                        </button>
+                      </div>
+                    )}
+                    {offer.recipe && account.status !== "off" && (
+                      <div className="chat-choices">
+                        {account.data.recipes.some((r) => r.id === offer.recipe!.id) ? (
+                          <p className="chat-saved">🔖 Receta guardada en tu cuenta</p>
+                        ) : (
+                          <button
+                            type="button"
+                            className="chat-choice chat-choice--soft"
+                            onClick={() => {
+                              const recipe = offer.recipe!;
+                              withAccount("Ingresá o creá una cuenta para guardar la receta.", () =>
+                                updateData((d) => addRecipe(d, recipe))
+                              );
+                            }}
+                          >
+                            🔖 Guardar receta
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!!offer.extras?.length && (
+                      <div className="chat-choices">
+                        {offer.extras.map((c) => (
+                          <button key={c.label} type="button" className="chat-choice" onClick={() => addExtra(c)}>
+                            {c.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {offer.replies && (
+                      <div className="chat-choices">
+                        {offer.replies.map((r) => (
+                          <button key={r} type="button" className="chat-choice chat-choice--soft" onClick={() => send(r)}>
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {change && !thinking && (
+                  <div className="chat-offer">
                     <div className="chat-choices">
-                      {offer.extras.map((c) => (
-                        <button key={c.label} type="button" className="chat-choice" onClick={() => addExtra(c)}>
+                      <button type="button" className="chat-choice chat-choice--primary" onClick={() => resolveChange(true, "Sí, sacalo")}>
+                        Sí, sacar
+                      </button>
+                      <button type="button" className="chat-choice" onClick={() => resolveChange(false, "No, dejalo")}>
+                        No, dejalo
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!wide && orderCard}
+
+                {!thinking && questions.map((q) => (
+                  <div key={q.id} className="chat-question">
+                    <p className="chat-bubble chat-bubble--bot">{q.text}</p>
+                    <div className="chat-choices">
+                      {q.choices.map((c) => (
+                        <button key={c.label} type="button" className="chat-choice" onClick={() => answer(q, c)}>
                           {c.label}
                         </button>
                       ))}
                     </div>
-                  )}
-                  {offer.replies && (
-                    <div className="chat-choices">
-                      {offer.replies.map((r) => (
-                        <button key={r} type="button" className="chat-choice chat-choice--soft" onClick={() => send(r)}>
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                ))}
 
-              {change && !thinking && (
-                <div className="chat-offer">
-                  <div className="chat-choices">
-                    <button type="button" className="chat-choice chat-choice--primary" onClick={() => resolveChange(true, "Sí, sacalo")}>
-                      Sí, sacar
+                {!thinking && draft.length > 0 && questions.length === 0 && !offer?.proposal && !change && !wantsMore && (
+                  <div className="chat-question">
+                    <p className="chat-bubble chat-bubble--bot">¿Tu pedido está completo?</p>
+                    <button type="button" className="chat-btn chat-btn--primary chat-confirm" onClick={confirm}>
+                      Sí, confirmar pedido
                     </button>
-                    <button type="button" className="chat-choice" onClick={() => resolveChange(false, "No, dejalo")}>
-                      No, dejalo
+                    <button type="button" className="chat-btn chat-more" onClick={() => askMore("No, quiero algo más")}>
+                      No, quiero algo más
                     </button>
                   </div>
-                </div>
+                )}
+              </div>
+
+              {assistantEnabled() && (
+                <p className="chat-privacy">Escribí solo tu pedido: no pongas datos personales. Los completás al final.</p>
               )}
-
-              {draft.length > 0 && (
-                <section className="chat-summary" aria-label="Tu pedido">
-                  <h3>{tickets.length > 1 ? getTicket(getActiveTicketId()).name : "Tu pedido"}</h3>
-                  <ul>
-                    {draft.map((line) => {
-                      const d = describeLine(line);
-                      return (
-                        <li key={lineKey(line)}>
-                          <div>
-                            <p className="chat-line-title">{d.title}</p>
-                            <p className="chat-line-detail">{d.detail}</p>
-                          </div>
-                          <strong>{money(d.price)}</strong>
-                          <button
-                            type="button"
-                            className="chat-remove"
-                            disabled={thinking}
-                            aria-label={`Quitar ${line.item.name}`}
-                            onClick={() => updateOrder((ds) => ds.filter((l) => lineKey(l) !== lineKey(line)))}
-                          >
-                            &times;
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <p className="chat-total">
-                    <span>Total aproximado</span>
-                    <strong>{money(totals.total)}</strong>
-                  </p>
-                  <p className="chat-hint">
-                    Ya está en tu carrito. El total puede variar según el peso real de cada pieza.
-                    {others && ` También tenés: ${others}.`}
-                    {totalKg < minKg
-                      ? ` Son ${totalKg} kg: con menos de ${minKg} kg el envío se calcula según tu barrio.`
-                      : " Envío gratis."}
-                  </p>
-                </section>
-              )}
-
-              {!thinking && questions.map((q) => (
-                <div key={q.id} className="chat-question">
-                  <p className="chat-bubble chat-bubble--bot">{q.text}</p>
-                  <div className="chat-choices">
-                    {q.choices.map((c) => (
-                      <button key={c.label} type="button" className="chat-choice" onClick={() => answer(q, c)}>
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-              {!thinking && draft.length > 0 && questions.length === 0 && !offer?.proposal && !change && !wantsMore && (
-                <div className="chat-question">
-                  <p className="chat-bubble chat-bubble--bot">¿Tu pedido está completo?</p>
-                  <button type="button" className="chat-btn chat-btn--primary chat-confirm" onClick={confirm}>
-                    Sí, confirmar pedido
-                  </button>
-                  <button type="button" className="chat-btn chat-more" onClick={() => askMore("No, quiero algo más")}>
-                    No, quiero algo más
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {assistantEnabled() && (
-              <p className="chat-privacy">Escribí solo tu pedido: no pongas datos personales. Los completás al final.</p>
-            )}
-            <form
-              className="chat-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                send(input);
-              }}
-            >
-              {/* Varias líneas para poder pegar una receta; Enter envía. */}
-              <textarea
-                rows={1}
-                maxLength={1500}
-                className="chat-input"
-                placeholder="Escribí tu pedido…"
-                aria-label="Escribí tu pedido"
-                enterKeyHint="send"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    send(input);
-                  }
+              <form
+                className="chat-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(input);
                 }}
-              />
-              <button type="submit" className="chat-send" disabled={!input.trim() || thinking}>
-                Enviar
+              >
+                {/* Varias líneas para poder pegar una receta; Enter envía. */}
+                <textarea
+                  rows={1}
+                  maxLength={1500}
+                  className="chat-input"
+                  placeholder="Escribí tu pedido…"
+                  aria-label="Escribí tu pedido"
+                  enterKeyHint="send"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      send(input);
+                    }
+                  }}
+                />
+                <button type="submit" className="chat-send" disabled={!input.trim() || thinking}>
+                  Enviar
+                </button>
+              </form>
+              <button type="button" className="chat-to-list" onClick={() => onStep("closed")}>
+                Prefiero elegir de la lista
               </button>
-            </form>
-            <button type="button" className="chat-to-list" onClick={() => onStep("closed")}>
-              Prefiero elegir de la lista
-            </button>
-          </>
+            </div>
+            {wide && (
+              <aside className="chat-side">
+                {orderCard || (
+                  <p className="chat-side-empty">
+                    <strong>Tu pedido</strong>
+                    Acá vas a ver los cortes que sumes, con el total aproximado.
+                  </p>
+                )}
+              </aside>
+            )}
+          </div>
+        )}
+        {step === "welcome" && (
+          <footer className="chat-welcome-foot">Envío gratis desde {getConfig().ventaMinimaKg} kg</footer>
         )}
       </div>
     </div>

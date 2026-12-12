@@ -1,0 +1,160 @@
+/* Ajustes para pantallas grandes. Se importa al final: pisa los temas sin tocar la vista de celular. */
+
+.chat-body, .chat-main { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.chat-main { flex-direction: column; }
+.chat-options { display: flex; flex-direction: column; gap: 12px; }
+.chat-welcome-foot { display: none; }
+
+@media (min-width: 640px) {
+  /* Centradas en la pantalla, las ventanas cierran la forma: las cuatro puntas redondeadas. */
+  html[data-estilo="a"] :is(.cart-modal-content, .chat-panel, .account-panel, .rc-modal, .rl-modal, .ca-modal, .footer-about-modal) {
+    border-radius: 36px;
+  }
+
+  /* ── Bienvenida: dos opciones lado a lado y un pie rosa que hace juego con el encabezado ── */
+  .chat-panel:not(.chat-panel--full) { max-width: 640px; }
+  .chat-welcome { padding: 24px 24px 28px; gap: 16px; }
+  .chat-welcome .chat-bubble { max-width: 100%; }
+  .chat-options { flex-direction: row; }
+  .chat-options .chat-btn { flex: 1; justify-content: center; min-height: 96px; }
+  html[data-estilo="a"] .chat-welcome .chat-options .chat-btn { border-radius: 24px; }
+  .chat-welcome-foot {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    overflow: hidden;
+    background: linear-gradient(300deg, #7f2742, #a8415c);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .chat-welcome-foot::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 20px;
+    top: -30px;
+    width: 160px;
+    aspect-ratio: 1055 / 985;
+    transform: rotate(-14deg);
+    background: url("/rosa-marca.svg") center / contain no-repeat;
+    opacity: 0.28;
+  }
+}
+
+/* ── Chat: conversación a la izquierda, pedido a la derecha ── */
+@media (min-width: 900px) {
+  .chat-panel.chat-panel--full { max-width: min(1000px, 94vw); height: min(780px, 90dvh); }
+  .chat-log { padding: 24px; }
+  .chat-bubble { max-width: 78%; }
+  .chat-side {
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    flex-shrink: 0;
+    padding: 20px;
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+    background: #f8e6e9;
+  }
+  .chat-side .chat-summary { flex-shrink: 0; }
+  .chat-side-empty {
+    margin: auto;
+    padding-top: 110px;
+    max-width: 24ch;
+    text-align: center;
+    color: var(--text-muted);
+    line-height: 1.5;
+    background: url("/rosa.svg") top center / 96px auto no-repeat;
+  }
+  .chat-side-empty strong {
+    display: block;
+    color: var(--rosita-pink-dark);
+    font-family: var(--f-titulo);
+    font-size: 1.5rem;
+    font-style: italic;
+  }
+}
+
+/* ── La página: más ancha, portada más baja y grilla de cinco ── */
+@media (min-width: 1000px) {
+  #catalog, .search-bar, .cart-bar-inner { max-width: 1180px; margin-inline: auto; }
+  .catalog-toolbar { max-width: 1180px; margin-inline: auto; }
+  html[data-estilo="a"] .site-header { padding-top: 28px; }
+  html[data-estilo="a"] .intro { margin: 8px 0 18px; }
+  html[data-estilo="a"] .intro h1 { font-size: 2.6rem; }
+  .intro p { max-width: 68ch; }
+  .intro-chat-btn { margin-block: 14px 8px; }
+  html[data-estilo="a"] .rc-grid { grid-template-columns: repeat(4, 1fr); gap: 24px 20px; }
+  html[data-estilo="a"] .category-section .rc-card { justify-self: center; }
+  .rl-list { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; gap: 10px 14px; }
+  .cart-modal-content { scrollbar-width: thin; }
+}
+
+@media (min-width: 1200px) {
+  html[data-estilo="a"] .rc-grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+@media (min-width: 1000px) and (hover: hover) {
+  .rc-card { transition: transform 0.18s ease, filter 0.18s ease; }
+  .rc-card:hover { transform: translateY(-4px); }
+  .chat-btn:hover, .chat-choice:hover, .intro-chat-btn:hover { filter: brightness(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-card:hover { transform: none; }
+}
+
+/* ── Tarjeta de producto: jerarquía entre corte, mínimo, precio y pieza ── */
+html[data-estilo="a"] .rc-card .rc-meta { font-size: 0.8rem; color: var(--text-muted); }
+html[data-estilo="a"] .rc-min {
+  flex-shrink: 0;
+  align-self: center;
+  margin: 0;
+  padding: 1px 9px;
+  border: 1px solid #c98a99;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--rosita-pink-dark);
+}
+html[data-estilo="a"] .rc-unit {
+  flex-shrink: 0;
+  align-self: center;
+  max-width: 94%;
+  margin: 2px 0 0;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #fffdfc;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+.rc-unit strong, .rc-unit-kg { display: block; }
+.rc-unit-peso, .rc-unit-total { display: inline-block; white-space: nowrap; }
+.rc-unit-kg { font-size: 0.72rem; color: var(--text-muted); }
+/* En tarjetas angostas van en dos renglones; en las anchas, en uno con un punto en el medio. */
+@container (min-width: 180px) {
+  .rc-unit-total::before { content: "· "; }
+}
+/* La rosa impresa en la caja, más chica para que no compita con el texto. */
+html[data-tarjeta="caja"] .rc-card.rc-card::before { background-size: 58% auto, calc(100% - var(--fondo)) 7px, var(--fondo) var(--fondo), var(--fondo) calc(100% - var(--tapa)), calc(100% - var(--fondo)) calc(100% - var(--tapa)), 100% var(--fondo); }
+
+@media (min-width: 1000px) and (hover: hover) {
+  .rc-card .rc-action { position: relative; }
+  .rc-card .rc-action:has(.rc-add-btn)::after {
+    content: "Agregar";
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--rosita-pink-dark);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  .rc-card:hover .rc-action:has(.rc-add-btn)::after,
+  .rc-card:focus-within .rc-action:has(.rc-add-btn)::after { opacity: 1; }
+}

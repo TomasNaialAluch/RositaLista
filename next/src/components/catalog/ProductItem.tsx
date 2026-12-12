@@ -7,7 +7,7 @@ import { updateData, useAccount, withAccount, getAccount } from "@/lib/account/s
 import { useCart } from "@/lib/cartStore";
 import { DEFAULT_OPTION, hasChoice } from "@/lib/preparation";
 import { useEstilo } from "@/lib/estilo";
-import { getSaleModes, priceParts } from "@/lib/pricing";
+import { getSaleModes, priceParts, money } from "@/lib/pricing";
 import { activeCombos, addOrIncrement, decrementRespectingMin, increment, qtyText, type Combo } from "@/lib/purchase";
 import type { Product, SaleMode } from "@/lib/types";
 import { DetailModal, ModeModal, PrepModal, QuantityModal } from "./PurchaseModals";
@@ -124,7 +124,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
   const mainMode = modes.find((m) => m.key === "kilo") || modes[0];
   const altMode = mainMode && modes.length > 1 ? modes.find((m) => m.key !== mainMode.key) : undefined;
 
-  const info = (
+  const listInfo = (
     <>
       <p className={`${p}-name`}>{item.name}</p>
       {metaParts.length > 0 && <p className={`${p}-meta`}>{metaParts.join(" · ")}</p>}
@@ -143,6 +143,38 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
       )}
     </>
   );
+
+  // En la grilla el mínimo va como etiqueta y el precio por pieza en su propia pastilla.
+  const kiloMin = mainMode?.key === "kilo" && mainMode.minQty > 1 ? `${mainMode.minQty} kg` : null;
+  const minLabel = kiloMin ?? item.min;
+  const pieza = altMode?.key === "unidad" ? altMode : mainMode?.key === "unidad" ? mainMode : undefined;
+
+  const gridInfo = (
+    <>
+      <p className="rc-name">{item.name}</p>
+      {item.cut && <p className="rc-meta">{item.cut}</p>}
+      {minLabel && <p className="rc-min">Mín. {minLabel}</p>}
+      {modes.length === 0 ? (
+        <p className="rc-unavailable">Consultar precio</p>
+      ) : (
+        <>
+          <p className="rc-price">{priceParts(mainMode).headline}</p>
+          {pieza && (
+            <p className="rc-unit">
+              <strong>
+                <span className="rc-unit-peso">
+                  {pieza.aliasName ?? "Pieza"} ~{pieza.pesoAproxKg} kg
+                </span>{" "}
+                <span className="rc-unit-total">{money(pieza.unitPrice)}</span>
+              </strong>
+              {pieza !== mainMode && <span className="rc-unit-kg">{money(pieza.precioPorKg)} el kg</span>}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+  const info = grid ? gridInfo : listInfo;
 
   if (modes.length === 0) {
     return (
@@ -184,7 +216,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
     );
   } else if (!primary) {
     action = (
-      <button type="button" className={`${p}-add-btn`} onClick={onAddClick}>
+      <button type="button" className={`${p}-add-btn`} aria-label={`Agregar ${item.name}`} onClick={onAddClick}>
         + Agregar
       </button>
     );
@@ -195,7 +227,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
         <button
           type="button"
           className={`${p}-step-btn ${p}-minus`}
-          aria-label="Restar"
+          aria-label={`Restar ${item.name}`}
           onClick={() => decrementRespectingMin(catKey, item, mode, primary.preparacion)}
         >
           −
@@ -204,7 +236,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
         <button
           type="button"
           className={`${p}-step-btn ${p}-plus`}
-          aria-label="Sumar"
+          aria-label={`Sumar ${item.name}`}
           onClick={() => {
             increment(catKey, item, mode, primary.preparacion);
             pulse();
