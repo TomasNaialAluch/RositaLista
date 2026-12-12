@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import data from "@/data/products.json";
 import { normalize } from "../search";
 import { parseOrder } from "../orderParser";
-import { removeFromOrder, replaceInOrder } from "../orderEdit";
+import { askIfRepeated, removeFromOrder, replaceInOrder } from "../orderEdit";
 import type { Products } from "../types";
 
 const products = data.categories as unknown as Products;
@@ -51,6 +51,8 @@ describe("corregir sin que se sume", () => {
     "no quiero 13, quiero 3 kg",
     "no, son 3 kilos",
     "3 kg en total",
+    "no perdon 3",
+    "perdon, 3 kilos",
   ])("%s deja 3 kg", (t) => {
     expect(sum(fix(t)!.next)).toEqual(["Carré de Cerdo|3"]);
   });
@@ -64,5 +66,21 @@ describe("corregir sin que se sume", () => {
   it("un pedido nuevo sigue sumando", () => {
     expect(fix("3 kg de carre")).toBeNull();
     expect(fix("no tenes ribs? quiero 2 kg de vacio")).toBeNull();
+  });
+});
+
+describe("repetir un corte ya anotado", () => {
+  const carre = () => parseOrder("7 kilos de carre", products, []).lines;
+  const ask = (t: string) => askIfRepeated(t, plain(t), products, carre());
+
+  it("pregunta si cambia o suma", () => {
+    const [q] = ask("3 kg de carre quiero")!;
+    expect(q.choices.map((c) => [c.line.qty, !!c.replace])).toEqual([[3, true], [3, false]]);
+    expect(q.text).toContain("7 kg");
+  });
+  it("no pregunta si pide sumar o es otro corte", () => {
+    expect(ask("sumame 3 kg de carre")).toBeNull();
+    expect(ask("3 kg mas de carre")).toBeNull();
+    expect(ask("2 kg de vacio")).toBeNull();
   });
 });

@@ -42,6 +42,10 @@ export interface Replacement {
   note?: string;
 }
 
+/** "Perdón, 3": se está corrigiendo. */
+const SORRY = /\b(?:perdon|me equivoque)\b/;
+/** Pide sumar de forma explícita. */
+const ADD = /\b(?:suma\w*|sumo|agreg\w*|mas|otro|otra|otros|otras|tambien|ademas)\b/;
 /** "3 kilos en total": es la cantidad final, no una suma. */
 const TOTAL = /\ben total\b/;
 /** Lo que se descarta al corregir: "no quiero 13 kg de carré", "no eran 5". */
@@ -63,19 +67,20 @@ export function replaceInOrder(
   plain: string,
   products: Products,
   draft: DraftLine[],
-  asked?: Product
+  asked?: Product,
+  recent?: Product
 ): Replacement | null {
-  if (!draft.length || SWAP.test(plain)) return null;
+  if (!draft.length || SWAP.test(plain) || (ADD.test(plain) && !MODIFY.test(plain))) return null;
   const clauses = normalize(text).split(CLAUSES).map((c) => c.trim()).filter(Boolean);
   const negated = clauses.filter((c) => NEGATED.test(c));
-  const correcting = MODIFY.test(plain) || TOTAL.test(plain) || negated.length > 0 || /^(?:no)+o*\b/.test(plain);
+  const correcting = MODIFY.test(plain) || TOTAL.test(plain) || SORRY.test(plain) || negated.length > 0 || /^(?:no)+o*\b/.test(plain);
   if (!correcting && !asked) return null;
 
   let wanted = clauses
     .filter((c) => !NEGATED.test(c))
     .join(", ")
     .replace(NO_WORD, " ")
-    .replace(/\ben total\b|\bdel? pedido\b|\b(?:son|eran?|es)\b/g, " ")
+    .replace(/\ben total\b|\bdel? pedido\b|\b(?:son|eran?|es)\b|\bperdon\b|\bme equivoque\b/g, " ")
     .replace(/^[\s,]+|[\s,]+$/g, "");
   let parsed = parseOrder(wanted, products, draft);
   const inDraft = (item: Product) => draft.some((d) => d.item === item);
@@ -87,7 +92,7 @@ export function replaceInOrder(
   });
   // "3 kg en total" sin nombrar el corte: es el que se negó, el que se preguntó o el único anotado.
   const only = new Set(draft.map((d) => d.item)).size === 1 ? draft[0].item : undefined;
-  const target = denied[0] ?? asked ?? only;
+  const target = denied[0] ?? asked ?? only ?? (recent && inDraft(recent) ? recent : undefined);
   if (!parsed.lines.length && !parsed.questions.length && !parsed.unknown.length && HAS_NUMBER.test(wanted) && target) {
     wanted = `${wanted} de ${target.name}`;
     parsed = parseOrder(wanted, products, draft);
@@ -130,6 +135,32 @@ export function replaceInOrder(
     changed.push(line);
   }
   return changed.length || questions.length ? { next, questions, changed } : null;
+}
+
+/**
+ * "3 kg de carré" cuando ya hay carré anotado puede ser una corrección o una suma: en vez de adivinar, se
+ * pregunta. Solo si el mensaje es únicamente cortes ya anotados y no pide sumar. null = no hay duda.
+ */
+export function askIfRepeated(text: string, plain: string, products: Products, draft: DraftLine[]): Question[] | null {
+  if (!draft.length || ADD.test(plain)) return null;
+  const parsed = parseOrder(text, products, draft);
+  if (!parsed.lines.length || parsed.questions.length || parsed.unknown.length) return null;
+  const questions: Question[] = [];
+  for (const line of parsed.lines) {
+    const old = draft.find(
+      (d) => d.item === line.item && d.mode === line.mode && (line.preparacion === DEFAULT_OPTION || d.preparacion === line.preparacion)
+    );
+    if (!old) return null;
+    const same = { ...line, preparacion: old.preparacion };
+    questions.push({
+      text: `Ya tenés ${amountText(old)} de ${line.item.name}. ¿Cómo lo dejo?`,
+      choices: [
+        { label: `Que sean ${amountText(same)}`, line: same, replace: true },
+        { label: `Sumar ${amountText(same)} (${amountText({ ...same, qty: old.qty + same.qty })} en total)`, line: same },
+      ],
+    });
+  }
+  return questions;
 }
 
 export const describeChange = (lines: DraftLine[]) => lines.map((l) => `• ${amountText(l)} de ${l.item.name}`).join("\n");

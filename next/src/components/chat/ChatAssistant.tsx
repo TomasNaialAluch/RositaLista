@@ -12,7 +12,7 @@ import { getActiveTicketId, getConfig, getTicket, getTicketEntries, getTicketOrd
 import { countToday, isClosed, MESSAGES, NO_USAGE, register, shouldNudge, usedToday } from "@/lib/chatBudget";
 import { openCart } from "@/lib/cartUi";
 import { applyOrderChanges, cartLines, describeLine, draftTotals, lineKey, mergeLines, removedLines, stillThere } from "@/lib/orderDraft";
-import { describeChange, MODIFY, REMOVE_ANYWHERE, removeFromOrder, replaceInOrder } from "@/lib/orderEdit";
+import { describeChange, MODIFY, REMOVE_ANYWHERE, removeFromOrder, replaceInOrder, askIfRepeated } from "@/lib/orderEdit";
 import { amountText, parseOrder, type Choice, type DraftLine, type Question } from "@/lib/orderParser";
 import { DEFAULT_OPTION } from "@/lib/preparation";
 import { money } from "@/lib/pricing";
@@ -69,6 +69,8 @@ export function ChatAssistant({
   onStep: (step: ChatStep) => void;
 }) {
   const wide = useWide();
+  /** El último corte corregido: "perdón, 3" sin nombrarlo se refiere a este. */
+  const lastChanged = useRef<DraftLine["item"] | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([{ id: 0, from: "bot", text: GREETING }]);
   const cartVersion = useCart();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- se vuelve a leer cuando cambia el carrito
@@ -327,10 +329,12 @@ export function ChatAssistant({
 
     // "El vacío que sean 4", "cambiame el peceto a 2 kilos": la cantidad nueva reemplaza a la anotada.
     const asked = questions.length === 1 && questions[0].choices[0]?.replace ? questions[0].choices[0].line.item : undefined;
-    const replacement = replaceInOrder(text, plain, products, draft, asked);
+    const recent = lastChanged.current ?? lastAdded.current.lines.at(-1)?.item;
+    const replacement = replaceInOrder(text, plain, products, draft, asked, recent);
     if (replacement) {
       progressed();
       applyOrderChanges(draft, replacement.next);
+      lastChanged.current = replacement.changed.at(-1)?.item ?? lastChanged.current;
       // Las preguntas que quedaban sobre esos cortes ya no valen.
       const touched = new Set([...replacement.changed, ...replacement.questions.flatMap((q) => q.choices.map((c) => c.line))].map((l) => l.item));
       setQuestions((qs) => [
@@ -341,6 +345,19 @@ export function ChatAssistant({
       setWantsMore(false);
       const done = replacement.changed.length ? [msg("bot", `Listo, lo cambié:\n${describeChange(replacement.changed)}`)] : [];
       say(user, ...done, ...(replacement.note ? [msg("bot", replacement.note)] : []));
+      return;
+    }
+
+    // Repite un corte ya anotado sin decir si suma o corrige: se pregunta.
+    const repeated = askIfRepeated(text, plain, products, draft);
+    if (repeated) {
+      const touched = new Set(repeated.map((q) => q.choices[0].line.item));
+      setQuestions((qs) => [
+        ...qs.filter((q) => !q.choices.some((c) => touched.has(c.line.item))),
+        ...repeated.map((q) => ({ ...q, id: nextId.current++ })),
+      ]);
+      setOffer(null);
+      say(user);
       return;
     }
 
