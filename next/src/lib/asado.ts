@@ -77,6 +77,10 @@ export function computeProgress(ticketId: string, personas: number): Progress {
   };
 }
 
+/** Con piezas enteras y mínimos de venta suele ir de más: se avisa a partir de un quinto de sobra. */
+export const sobra = (cubiertas: number, personas: number) => cubiertas >= personas * 1.2;
+export const AVISO_SOBRA = "Puede que sobre un poco: te queda en la heladera para otro día.";
+
 export const MEAT_CATEGORIES = ["vacuno", "cerdo", "pollo"];
 const MEAT = new Set(MEAT_CATEGORIES);
 

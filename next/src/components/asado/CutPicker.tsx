@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import asadoOrder from "@/data/asadoOrder.json";
-import { MEAT_CATEGORIES, planWithCuts } from "@/lib/asado";
+import { AVISO_SOBRA, MEAT_CATEGORIES, planWithCuts, sobra } from "@/lib/asado";
 import { getTicket, getTicketEntries } from "@/lib/cartStore";
 import { getMode, getSaleModes, money, priceParts } from "@/lib/pricing";
 import { amountText } from "@/lib/saleRules";
@@ -112,8 +112,8 @@ export function CutPicker({
             <p>{plan.lines.map((l) => `${amountText(l)} de ${l.item.name}`).join(" · ")}</p>
             <p>
               <strong>{money(total)}</strong> · ~{(Math.round(kg * 10) / 10).toLocaleString("es-AR")} kg · alcanza para {plan.cubiertas}
-              {plan.cubiertas >= personas * 1.3 && ". Sobra por los mínimos: sacá algún corte para ajustar."}
             </p>
+            {sobra(plan.cubiertas, personas) && <p>{AVISO_SOBRA}</p>}
           </>
         )}
       </div>

@@ -62,10 +62,10 @@ body.ca-active::after {
 
 /* La barra ya muestra el total: la del carrito se esconde mientras dura el modo. */
 body.ca-active .cart-bar { display: none; }
-body.ca-active { padding-bottom: 180px; }
+body.ca-active { padding-bottom: calc(var(--ca-bar-h, 164px) + 16px); }
 body.ca-active .rn-wrap,
-body.ca-active .orbe-wrap:not(.orbe-wrap--elevated) { bottom: 176px; }
-body.ca-active .rosa-fab { bottom: calc(186px + env(safe-area-inset-bottom)); }
+body.ca-active .orbe-wrap:not(.orbe-wrap--elevated) { bottom: calc(var(--ca-bar-h, 164px) + 12px); }
+body.ca-active .rosa-fab { bottom: calc(var(--ca-bar-h, 164px) + 22px); }
 
 .ca-bar {
   position: fixed;
@@ -168,11 +168,6 @@ body.ca-active .rosa-fab { bottom: calc(186px + env(safe-area-inset-bottom)); }
 }
 
 .ca-bar-btn:disabled { opacity: 0.45; cursor: default; }
-
-/* Con la lista abierta, los botones flotantes la taparían. */
-body.ca-active:has(.ca-list) .rn-wrap,
-body.ca-active:has(.ca-list) .rosa-fab,
-body.ca-active:has(.ca-list) .orbe-wrap:not(.orbe-wrap--elevated) { visibility: hidden; }
 
 .ca-list-toggle {
   display: flex;

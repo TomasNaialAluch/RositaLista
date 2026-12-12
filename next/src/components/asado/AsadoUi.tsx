@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { suggestExtras } from "@/lib/advisor";
-import { computeProgress, MEAT_CATEGORIES } from "@/lib/asado";
+import { AVISO_SOBRA, computeProgress, MEAT_CATEGORIES, sobra } from "@/lib/asado";
 import { getTicket, getTicketEntries, getTicketTotal, kgOf, qtyLabel, useCart, type LineEntry } from "@/lib/cartStore";
 import { useOrbeElevated } from "@/lib/orbeStore";
 import { getMode, money } from "@/lib/pricing";
@@ -123,6 +123,18 @@ const asadoTotal = (ticketId: string) => (getTicket(ticketId) ? getTicketTotal(t
 function MeatBar({ asado }: { asado: Asado }) {
   useCart();
   const [open, setOpen] = useState(false);
+  // La barra cambia de alto (avisos, lista abierta): los botones flotantes se acomodan arriba de ella.
+  const barRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const observer = new ResizeObserver(() => document.body.style.setProperty("--ca-bar-h", `${bar.offsetHeight}px`));
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.body.style.removeProperty("--ca-bar-h");
+    };
+  }, []);
   if (!asado.session) return null;
   const { ticketId, personas } = asado.session;
   const { cubiertas, pct } = computeProgress(ticketId, personas);
@@ -130,7 +142,7 @@ function MeatBar({ asado }: { asado: Asado }) {
   const entries = getTicket(ticketId) ? getTicketEntries(ticketId) : [];
   const meatKg = entries.filter((e) => MEAT_CATEGORIES.includes(e.category)).reduce((s, e) => s + kgOf(e), 0);
   return (
-    <section className="ca-bar" aria-label="Armar el asado">
+    <section ref={barRef} className="ca-bar" aria-label="Armar el asado">
       <div className="ca-bar-inner">
         <div className="ca-bar-top">
           <span className="ca-step-label">Paso 2 de 3 · La carne</span>
@@ -159,6 +171,7 @@ function MeatBar({ asado }: { asado: Asado }) {
             ~{kgText(meatKg)} de carne · {Math.round((meatKg / personas) * 100) * 10} g cada uno
           </p>
         )}
+        {sobra(cubiertas, personas) && <p className="ca-bar-kg">{AVISO_SOBRA}</p>}
         <div className="ca-bar-rail">
           <div className="ca-bar-fill" style={{ width: `${pct}%` }} />
         </div>
@@ -252,7 +265,7 @@ function SidesSheet({ asado, products }: { asado: Asado; products: Products }) {
 export function AsadoOverlays({ asado, products }: { asado: Asado; products: Products }) {
   return (
     <>
-      {asado.step === 2 && <MeatBar asado={asado} />}
+      {asado.active && asado.step === 2 && <MeatBar asado={asado} />}
       {asado.step === 3 && <SidesSheet asado={asado} products={products} />}
       {asado.picking && asado.session && (
         <Sheet onClose={asado.closePicker} orbeText="Marcá los cortes que te gustan y yo calculo las cantidades.">
