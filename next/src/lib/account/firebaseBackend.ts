@@ -1,5 +1,6 @@
 // Cuentas reales: Firebase Authentication + Firestore. Se carga solo si hay configuración.
 import {
+  FacebookAuthProvider,
   GoogleAuthProvider,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
@@ -28,15 +29,16 @@ export interface FirebaseConfig {
 }
 
 const MESSAGES: Record<string, string> = {
-  "auth/email-already-in-use": "Ya hay una cuenta con ese correo.",
+  "auth/email-already-in-use": "Ya hay una cuenta con esos datos. Probá ingresar.",
+  "auth/account-exists-with-different-credential": "Ya tenés cuenta con ese correo. Entrá como la primera vez.",
   "auth/invalid-email": "Revisá el correo.",
-  "auth/invalid-credential": "Correo o contraseña incorrectos.",
-  "auth/wrong-password": "Correo o contraseña incorrectos.",
-  "auth/user-not-found": "Correo o contraseña incorrectos.",
+  "auth/invalid-credential": "Los datos o la contraseña no coinciden.",
+  "auth/wrong-password": "Los datos o la contraseña no coinciden.",
+  "auth/user-not-found": "Los datos o la contraseña no coinciden.",
   "auth/weak-password": "La contraseña es muy corta.",
   "auth/too-many-requests": "Demasiados intentos. Esperá unos minutos.",
-  "auth/popup-closed-by-user": "Se cerró la ventana de Google.",
-  "auth/popup-blocked": "El navegador bloqueó la ventana de Google.",
+  "auth/popup-closed-by-user": "Se cerró la ventana antes de terminar.",
+  "auth/popup-blocked": "El navegador bloqueó la ventana. Probá de nuevo o usá tu WhatsApp.",
   "auth/network-request-failed": "No hay conexión. Probá de nuevo.",
 };
 
@@ -78,6 +80,9 @@ export function createFirebaseBackend(config: FirebaseConfig): AccountBackend {
     // El botón de Google aparece solo cuando ese ingreso está habilitado en la consola.
     ...(process.env.NEXT_PUBLIC_GOOGLE === "1" && {
       signInWithGoogle: () => friendly(() => signInWithPopup(auth, new GoogleAuthProvider())),
+    }),
+    ...(process.env.NEXT_PUBLIC_FACEBOOK === "1" && {
+      signInWithFacebook: () => friendly(() => signInWithPopup(auth, new FacebookAuthProvider())),
     }),
     resetPassword: (email) => friendly(() => sendPasswordResetEmail(auth, email.trim())),
     signOut: () => friendly(() => signOut(auth)),

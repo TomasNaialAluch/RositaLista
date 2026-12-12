@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AccountError } from "@/lib/account/backend";
+import { contactLabel, loginEmail } from "@/lib/account/identifier";
 import { removeRecipe, restoreItems, toggleFavorite, type SavedItem } from "@/lib/account/data";
 import { closeAccount, getBackend, updateData, useAccount } from "@/lib/account/store";
 import { changeQty, getAllEntries } from "@/lib/cartStore";
@@ -16,11 +17,14 @@ const MIN_PASSWORD = 8;
 
 /** Entrar, crear cuenta o recuperar la contraseña. */
 function AuthForm({ reason }: { reason?: string }) {
-  const { kind, google } = useAccount();
+  const { kind, google, facebook } = useAccount();
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Sin "@" y con un dígito: está escribiendo un número de WhatsApp.
+  const typingPhone = !form.email.includes("@") && /\d/.test(form.email);
 
   async function run(action: () => Promise<void>, done?: string) {
     setBusy(true);
@@ -42,11 +46,14 @@ function AuthForm({ reason }: { reason?: string }) {
     if (!backend) return;
     const fail = (text: string) => setMessage({ text, error: true });
     if (creating && !form.name.trim()) return fail("Escribí tu nombre.");
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return fail("Revisá el correo.");
+    const email = loginEmail(form.email);
+    if (!email) {
+      return fail(form.email.includes("@") ? "Revisá el correo." : "Poné tu WhatsApp con código de área, sin 0 ni 15 (ej: 11 2345 6789), o tu correo.");
+    }
     if (creating && form.password.length < MIN_PASSWORD) return fail(`La contraseña necesita al menos ${MIN_PASSWORD} caracteres.`);
     if (!form.password) return fail("Escribí tu contraseña.");
     run(() =>
-      creating ? backend.signUp(form.name, form.email, form.password) : backend.signIn(form.email, form.password)
+      creating ? backend.signUp(form.name, email, form.password) : backend.signIn(email, form.password)
     );
   }
 
@@ -71,14 +78,23 @@ function AuthForm({ reason }: { reason?: string }) {
         {reason ?? "Con tu cuenta guardás favoritos, recetas y pedidos para repetir."} Para comprar no hace falta.
       </p>
       {google && (
-        <button type="button" className="account-google" disabled={busy} onClick={() => run(() => getBackend()!.signInWithGoogle!())}>
-          Ingresar con Google
+        <button type="button" className="account-social" disabled={busy} onClick={() => run(() => getBackend()!.signInWithGoogle!())}>
+          Seguir con Google
         </button>
       )}
+      {facebook && (
+        <button type="button" className="account-social" disabled={busy} onClick={() => run(() => getBackend()!.signInWithFacebook!())}>
+          Seguir con Facebook
+        </button>
+      )}
+      {(google || facebook) && <p className="account-or">o con tu WhatsApp o correo</p>}
       <form className="account-form" onSubmit={submit} noValidate>
         {creating && field("name", "Nombre", "text", "name")}
-        {field("email", "Correo", "email", "email")}
+        {field("email", "WhatsApp o correo", "text", "username")}
         {field("password", "Contraseña", "password", creating ? "new-password" : "current-password")}
+        {creating && typingPhone && (
+          <p className="account-hint">Anotá la contraseña: a las cuentas con número no podemos mandarles un correo para cambiarla.</p>
+        )}
         {message && (
           <p className={message.error ? "account-error" : "account-ok"} role="alert">
             {message.text}
@@ -104,8 +120,10 @@ function AuthForm({ reason }: { reason?: string }) {
           className="account-link"
           disabled={busy}
           onClick={() => {
-            if (!form.email.trim()) return setMessage({ text: "Escribí tu correo y tocá de nuevo.", error: true });
-            run(() => getBackend()!.resetPassword!(form.email), "Si ese correo tiene cuenta, te llega un mensaje para cambiarla.");
+            if (typingPhone) return setMessage({ text: "Escribinos por WhatsApp y te ayudamos a entrar.", error: false });
+            const email = loginEmail(form.email);
+            if (!email) return setMessage({ text: "Escribí tu correo y tocá de nuevo.", error: true });
+            run(() => getBackend()!.resetPassword!(email), "Si ese correo tiene cuenta, te llega un mensaje para cambiarla.");
           }}
         >
           Olvidé mi contraseña
@@ -155,7 +173,7 @@ function Profile({ products }: { products: Products }) {
   return (
     <>
       <h2>Hola{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</h2>
-      <p className="account-note">{user?.email}</p>
+      <p className="account-note">{user && contactLabel(user.email)}</p>
       <div className="account-tabs" role="tablist">
         {TABS.map((t) => (
           <button

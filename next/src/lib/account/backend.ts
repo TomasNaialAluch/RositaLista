@@ -14,6 +14,7 @@ export interface AccountBackend {
   signUp(name: string, email: string, password: string): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
   signInWithGoogle?(): Promise<void>;
+  signInWithFacebook?(): Promise<void>;
   resetPassword?(email: string): Promise<void>;
   signOut(): Promise<void>;
   /** Avisa los datos de la cuenta al empezar y cada vez que cambian. */

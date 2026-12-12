@@ -8,6 +8,7 @@ export interface AccountState {
   status: "off" | "guest" | "user";
   kind: AccountBackend["kind"] | null;
   google: boolean;
+  facebook?: boolean;
   user: User | null;
   data: UserData;
   /** Falso hasta que llegan los datos guardados: antes no se escribe, para no pisarlos. */
@@ -51,7 +52,7 @@ export const getBackend = () => backend;
 
 export function connectAccount(next: AccountBackend): () => void {
   backend = next;
-  set({ status: "guest", kind: next.kind, google: !!next.signInWithGoogle });
+  set({ status: "guest", kind: next.kind, google: !!next.signInWithGoogle, facebook: !!next.signInWithFacebook });
   const stopUser = next.onUser((user) => {
     const changed = user?.uid !== state.user?.uid;
     if (!changed) return set({ user, status: user ? "user" : "guest" });

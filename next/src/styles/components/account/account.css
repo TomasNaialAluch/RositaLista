@@ -66,7 +66,7 @@
 .account-form { display: flex; flex-direction: column; gap: 10px; }
 .account-form .cart-input { font-size: 16px; min-height: 44px; }
 .account-primary,
-.account-google {
+.account-social {
   width: 100%;
   min-height: 48px;
   border-radius: 999px;
@@ -75,9 +75,11 @@
   cursor: pointer;
 }
 .account-primary { border: none; background: var(--rosita-pink-dark); color: #fff; }
-.account-google { margin-bottom: 14px; border: 1px solid var(--border); background: #fff; color: var(--text); }
+.account-social { margin-bottom: 10px; border: 1px solid var(--border); background: #fff; color: var(--text); }
+.account-or, .account-hint { margin: 4px 0 12px; font-size: 0.85rem; color: var(--text); }
+.account-or { text-align: center; }
 .account-primary:disabled,
-.account-google:disabled { opacity: 0.5; cursor: default; }
+.account-social:disabled { opacity: 0.5; cursor: default; }
 .account-link {
   display: block;
   width: 100%;

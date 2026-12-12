@@ -96,7 +96,7 @@ describe("cuentas (modo de prueba)", () => {
     const backend = createLocalBackend(memoryStorage());
     await backend.signUp("Ana", "ana@ejemplo.test", secret);
     await expect(backend.signUp("Otra", "ana@ejemplo.test", secret)).rejects.toThrow("Ya hay una cuenta");
-    await expect(backend.signIn("ana@ejemplo.test", `${secret}x`)).rejects.toThrow("incorrectos");
+    await expect(backend.signIn("ana@ejemplo.test", `${secret}x`)).rejects.toThrow("no coinciden");
   });
 
   it("sin sesión pide entrar y después hace lo pendiente; si cierra, se descarta", async () => {

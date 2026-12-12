@@ -16,7 +16,7 @@ html[data-estilo] :is(.rc-modal, .rl-modal, .ca-modal, .cart-modal-content, .cha
 html[data-estilo] :is(
   .rc-add-btn, .rl-add-btn, .rc-select-btn, .rl-select-btn, .rc-stepper, .rl-stepper, .rc-step-btn, .rl-step-btn,
   .intro-chat-btn, .cart-btn-primary, .cart-btn-whatsapp, .cart-input, .search-bar-input, .view-toggle-btn,
-  .collapse-toggle-btn, .ca-toggle-btn, .account-button, .account-primary, .account-google, .account-tab,
+  .collapse-toggle-btn, .ca-toggle-btn, .account-button, .account-primary, .account-social, .account-tab,
   .account-action, .chat-btn, .chat-choice, .chat-send, .chat-input, .chat-bubble, .asado-filter-chip,
   .rn-bar, .rn-btn, .barrio-option, .rc-modal-option, .rl-modal-option, .cart-min-warning, .cart-disclaimer
 ) {
