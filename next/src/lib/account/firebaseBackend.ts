@@ -37,6 +37,8 @@ const MESSAGES: Record<string, string> = {
   "auth/user-not-found": "Los datos o la contraseña no coinciden.",
   "auth/weak-password": "La contraseña es muy corta.",
   "auth/too-many-requests": "Demasiados intentos. Esperá unos minutos.",
+  "auth/operation-not-allowed": "Ese ingreso todavía no está habilitado.",
+  "auth/unauthorized-domain": "Ese ingreso no está habilitado para esta dirección.",
   "auth/popup-closed-by-user": "Se cerró la ventana antes de terminar.",
   "auth/popup-blocked": "El navegador bloqueó la ventana. Probá de nuevo o usá tu WhatsApp.",
   "auth/network-request-failed": "No hay conexión. Probá de nuevo.",

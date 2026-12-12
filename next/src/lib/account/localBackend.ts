@@ -29,22 +29,8 @@ export function createLocalBackend(storage: Storage): AccountBackend {
   const emit = () => listeners.forEach((l) => l(current()));
   const clean = (email: string) => email.trim().toLowerCase();
 
-  // Google y Facebook de mentira, para poder ver y probar los botones sin configurar nada.
-  const testSocial = async (provider: string) => {
-    const uid = `local-${provider}`;
-    const users = read<Stored[]>(USERS, []);
-    if (!users.some((u) => u.uid === uid)) {
-      users.push({ uid, name: "Cliente", email: `cliente@${provider}.prueba`, hash: "" });
-      storage.setItem(USERS, JSON.stringify(users));
-    }
-    storage.setItem(SESSION, JSON.stringify(uid));
-    emit();
-  };
-
   return {
     kind: "local",
-    signInWithGoogle: () => testSocial("google"),
-    signInWithFacebook: () => testSocial("facebook"),
     onUser(callback) {
       listeners.add(callback);
       callback(current());
