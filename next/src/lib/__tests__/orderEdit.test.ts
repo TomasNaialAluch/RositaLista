@@ -40,3 +40,29 @@ describe("cambiar el pedido escribiendo", () => {
     expect(removeFromOrder("hola", products, draft())).toBeNull();
   });
 });
+
+describe("corregir sin que se sume", () => {
+  const carre = () => parseOrder("13 kilos de carre", products, []).lines;
+  const fix = (t: string, d = carre()) => replaceInOrder(t, plain(t), products, d);
+
+  it.each([
+    "3 carre en total",
+    "NONOO, no quiero 13kg de carre. 3 kg en total del pedido",
+    "no quiero 13, quiero 3 kg",
+    "no, son 3 kilos",
+    "3 kg en total",
+  ])("%s deja 3 kg", (t) => {
+    expect(sum(fix(t)!.next)).toEqual(["Carré de Cerdo|3"]);
+  });
+
+  it("si solo dice lo que no quiere, pregunta y no suma", () => {
+    const r = fix("no quiero 13kg de carre")!;
+    expect(sum(r.next)).toEqual(["Carré de Cerdo|13"]);
+    expect(r.note).toContain("Carré de Cerdo");
+  });
+
+  it("un pedido nuevo sigue sumando", () => {
+    expect(fix("3 kg de carre")).toBeNull();
+    expect(fix("no tenes ribs? quiero 2 kg de vacio")).toBeNull();
+  });
+});

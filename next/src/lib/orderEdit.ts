@@ -4,7 +4,8 @@
 import { DEFAULT_OPTION } from "./preparation";
 import { amountText, parseOrder, type DraftLine, type Question } from "./orderParser";
 import { belowMinimum } from "./saleRules";
-import type { Products } from "./types";
+import { normalize } from "./search";
+import type { Product, Products } from "./types";
 
 /** Verbos de sacar, en cualquier parte de la frase (texto ya normalizado, sin tildes). */
 export const REMOVE_ANYWHERE = /\b(?:sac|saqu|quit|borr|elimin|anul|cancel)\w*/;
@@ -37,18 +38,80 @@ export interface Replacement {
   /** Cambios que no se pudieron aplicar solos (por ejemplo, bajo el mínimo de venta). */
   questions: Question[];
   changed: DraftLine[];
+  /** Respuesta del chat cuando no hay nada para cambiar todavía. */
+  note?: string;
 }
 
+/** "3 kilos en total": es la cantidad final, no una suma. */
+const TOTAL = /\ben total\b/;
+/** Lo que se descarta al corregir: "no quiero 13 kg de carré", "no eran 5". */
+const NEGATED = /^\W*(?:no+ )*no (?:quiero|queria|quise|era|eran|es|son|pedi|te pedi)\b/;
+/** "no", "nono", "nonoo" al empezar la frase. */
+const NO_WORD = /\b(?:no)+o*\b/g;
+const HAS_NUMBER = /\d|\b(?:uno?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte)\b/;
+/** Parte en frases, separando lo que niega ("no quiero 13, quiero 3") de lo que pide. */
+const CLAUSES = /[!?;\n]|,(?!\d)|\.(?!\d)|\bsino\b|(?<!\bno )\b(?=quiero\b|queria\b)/;
+
 /**
- * "Cambiame el vacío a 4 kilos": la cantidad nueva reemplaza a la anotada, no se suma. Solo actúa si todo
- * lo que nombra ya está en el pedido y tiene cantidad; lo demás (cambiar un corte por otro, por ejemplo)
- * queda para la IA. null = no corresponde.
+ * "Cambiame el vacío a 4 kilos", "3 en total", "no quiero 13, quiero 3": la cantidad nueva reemplaza a la
+ * anotada, no se suma. Solo actúa si todo lo que nombra ya está en el pedido; lo demás (cambiar un corte por
+ * otro, por ejemplo) queda para la IA. `asked` es el corte sobre el que el chat acaba de preguntar al
+ * corregir. null = no corresponde.
  */
-export function replaceInOrder(text: string, plain: string, products: Products, draft: DraftLine[]): Replacement | null {
-  if (!MODIFY.test(plain) || SWAP.test(plain) || !draft.length) return null;
-  const parsed = parseOrder(text, products, draft);
-  if (!parsed.lines.length || parsed.questions.length || parsed.unknown.length) return null;
-  if (!parsed.lines.every((l) => draft.some((d) => d.item === l.item))) return null;
+export function replaceInOrder(
+  text: string,
+  plain: string,
+  products: Products,
+  draft: DraftLine[],
+  asked?: Product
+): Replacement | null {
+  if (!draft.length || SWAP.test(plain)) return null;
+  const clauses = normalize(text).split(CLAUSES).map((c) => c.trim()).filter(Boolean);
+  const negated = clauses.filter((c) => NEGATED.test(c));
+  const correcting = MODIFY.test(plain) || TOTAL.test(plain) || negated.length > 0 || /^(?:no)+o*\b/.test(plain);
+  if (!correcting && !asked) return null;
+
+  let wanted = clauses
+    .filter((c) => !NEGATED.test(c))
+    .join(", ")
+    .replace(NO_WORD, " ")
+    .replace(/\ben total\b|\bdel? pedido\b|\b(?:son|eran?|es)\b/g, " ")
+    .replace(/^[\s,]+|[\s,]+$/g, "");
+  let parsed = parseOrder(wanted, products, draft);
+  const inDraft = (item: Product) => draft.some((d) => d.item === item);
+
+  // Lo que se niega no se anota nunca; solo sirve para saber de qué corte habla.
+  const denied = negated.flatMap((c) => {
+    const p = parseOrder(c.replace(NEGATED, ""), products, draft);
+    return [...p.lines, ...p.questions.flatMap((q) => q.choices.map((x) => x.line))].map((l) => l.item).filter(inDraft);
+  });
+  // "3 kg en total" sin nombrar el corte: es el que se negó, el que se preguntó o el único anotado.
+  const only = new Set(draft.map((d) => d.item)).size === 1 ? draft[0].item : undefined;
+  const target = denied[0] ?? asked ?? only;
+  if (!parsed.lines.length && !parsed.questions.length && !parsed.unknown.length && HAS_NUMBER.test(wanted) && target) {
+    wanted = `${wanted} de ${target.name}`;
+    parsed = parseOrder(wanted, products, draft);
+  }
+  // Sin unidad ("3 en total") se entiende en la que ya estaba anotado.
+  if (parsed.questions.length === 1 && !parsed.lines.length) {
+    const item = parsed.questions[0].choices[0]?.line.item;
+    const old = draft.find((d) => d.item === item);
+    if (old) {
+      const retry = parseOrder(wanted.replace(/\d+(\.\d+)?/, `$& ${old.mode === "kilo" ? "kg" : "piezas"}`), products, draft);
+      if (retry.lines.length) parsed = retry;
+    }
+  }
+
+  if (!parsed.lines.length) {
+    // Solo dijo lo que no quiere ("no quiero 13 kg de carré"): no se suma, se pregunta cuánto.
+    if (denied.length && !parsed.unknown.length && !parsed.questions.length) {
+      const note = `No sumo nada. ¿Cuánto querés en total de ${denied[0].name}?`;
+      return { next: draft, questions: [], changed: [], note };
+    }
+    return null;
+  }
+  if (parsed.questions.length || parsed.unknown.length) return null;
+  if (!parsed.lines.every((l) => inDraft(l.item))) return null;
 
   let next = draft;
   const questions: Question[] = [];

@@ -326,15 +326,21 @@ export function ChatAssistant({
     }
 
     // "El vacío que sean 4", "cambiame el peceto a 2 kilos": la cantidad nueva reemplaza a la anotada.
-    const replacement = replaceInOrder(text, plain, products, draft);
+    const asked = questions.length === 1 && questions[0].choices[0]?.replace ? questions[0].choices[0].line.item : undefined;
+    const replacement = replaceInOrder(text, plain, products, draft, asked);
     if (replacement) {
       progressed();
       applyOrderChanges(draft, replacement.next);
-      setQuestions((qs) => [...qs, ...replacement.questions.map((q) => ({ ...q, id: nextId.current++ }))]);
+      // Las preguntas que quedaban sobre esos cortes ya no valen.
+      const touched = new Set([...replacement.changed, ...replacement.questions.flatMap((q) => q.choices.map((c) => c.line))].map((l) => l.item));
+      setQuestions((qs) => [
+        ...qs.filter((q) => !q.choices.some((c) => touched.has(c.line.item))),
+        ...replacement.questions.map((q) => ({ ...q, id: nextId.current++ })),
+      ]);
       setOffer(null);
       setWantsMore(false);
       const done = replacement.changed.length ? [msg("bot", `Listo, lo cambié:\n${describeChange(replacement.changed)}`)] : [];
-      say(user, ...done);
+      say(user, ...done, ...(replacement.note ? [msg("bot", replacement.note)] : []));
       return;
     }
 
