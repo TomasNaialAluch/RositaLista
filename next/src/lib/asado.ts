@@ -1,24 +1,12 @@
 // Lógica de "Calcular asado" sin UI (docs/calcularAsado-guia.md, rediseno-embutidos-asado.md y
 // rediseno-filtro-cortes-asado.md). Port de js/components/catalog/calcularAsado.js y del filtro de app.js.
+import type { DraftLine } from "./orderParser";
 import { changeQty, createTicket, getActiveTicketId, getTicket, getTicketEntries, kgOf, renameTicket, setActiveTicketId } from "./cartStore";
-import { DEFAULT_OPTION } from "./preparation";
-import type { Category, ModeKey, Product, Products } from "./types";
+import type { Category, Product } from "./types";
 
 export const TICKET_NAME = "Ticket Asado";
 /** Solo para traducir "personas sin cubrir" a kg en el contador. */
 const KG_BASE_POR_PERSONA = 0.5;
-export const CHORIZO_DEFAULT_NAME = "Chorizo Puro Cerdo";
-export const PROVOLETA_NAME = "Provoleta";
-/** Achuras que se venden como pieza entera: seleccionarlas agrega 1 pieza, no una fracción en kg. */
-const ACHURA_PIEZA_ENTERA = new Set(["Mondongo", "Hígado"]);
-
-export type ExtraKey = "embutidos" | "provoleta" | "achuras";
-/** Orden en que se pregunta al terminar, si falta alguna. */
-export const CHECKLIST_FINAL: { key: ExtraKey; pregunta: string }[] = [
-  { key: "embutidos", pregunta: "¿Querés agregar embutidos?" },
-  { key: "provoleta", pregunta: "¿Querés agregar provoleta?" },
-  { key: "achuras", pregunta: "¿Querés agregar achuras?" },
-];
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -42,6 +30,8 @@ export function applyAsadoOrder(category: Category, order: string[] | undefined)
 /** Reusa el ticket activo si está vacío; si no, crea uno nuevo. Deja activo el "Ticket Asado". */
 export function startAsadoTicket(): string {
   const current = getActiveTicketId();
+  // Si ya está parado en un asado, sigue en ese: no se duplica.
+  if (getTicket(current)?.name === TICKET_NAME) return current;
   if (getTicketEntries(current).length === 0) {
     renameTicket(current, TICKET_NAME);
     return current;
@@ -53,6 +43,8 @@ export function startAsadoTicket(): string {
 
 export interface Progress {
   kgFaltan: number;
+  /** Para cuántas personas alcanza la carne anotada. */
+  cubiertas: number;
   pct: number;
   provoletaQty: number;
   provoletaSugerida: number;
@@ -63,7 +55,7 @@ export interface Progress {
  * `indiceAsado`. La provoleta no cuenta como carne (se sugiere 1 cada 2 personas).
  */
 export function computeProgress(ticketId: string, personas: number): Progress {
-  if (!getTicket(ticketId)) return { kgFaltan: 0, pct: 0, provoletaQty: 0, provoletaSugerida: 0 };
+  if (!getTicket(ticketId)) return { kgFaltan: 0, cubiertas: 0, pct: 0, provoletaQty: 0, provoletaSugerida: 0 };
   let cubiertas = 0;
   let provoletaQty = 0;
   getTicketEntries(ticketId).forEach((e) => {
@@ -80,41 +72,16 @@ export function computeProgress(ticketId: string, personas: number): Progress {
     pct: personas > 0 ? Math.min(100, Math.round((cubiertas / personas) * 100)) : 0,
     provoletaQty,
     provoletaSugerida: Math.ceil(personas / 2),
+    cubiertas: Math.floor(cubiertas + 1e-9),
   };
 }
 
-/** Categorías de la cadena final que el ticket todavía no tiene. */
-export function missingExtras(ticketId: string, products: Products) {
-  const yaTiene = new Set(getTicket(ticketId) ? getTicketEntries(ticketId).map((e) => e.category) : []);
-  return CHECKLIST_FINAL.filter((c) => products[c.key] && !yaTiene.has(c.key));
-}
+const MEAT = new Set(["vacuno", "cerdo", "pollo"]);
 
-/** Cantidad en el Ticket Asado de un producto en un modo (siempre preparación default). */
-export function ticketQty(ticketId: string, item: Product, mode: ModeKey): number {
-  if (!getTicket(ticketId)) return 0;
-  const entry = getTicketEntries(ticketId).find(
-    (e) => e.product.name === item.name && e.mode === mode && e.preparacion === DEFAULT_OPTION
-  );
-  return entry ? entry.qty : 0;
-}
-
-const achuraMode = (item: Product): ModeKey => (ACHURA_PIEZA_ENTERA.has(item.name) ? "unidad" : "kilo");
-
-/** Modo selección: ¿está elegido este producto en el Ticket Asado? */
-export function isExtraSelected(kind: "embutidos" | "achuras", ticketId: string, item: Product): boolean {
-  return ticketQty(ticketId, item, kind === "embutidos" ? "unidad" : achuraMode(item)) > 0;
-}
-
-/**
- * Seleccionar/sacar un embutido (1 unidad por persona) o una achura (`indiceAsado × personas` kg,
- * o 1 pieza si se vende entera). Opera sobre el Ticket Asado aunque haya otro ticket activo.
- */
-export function toggleExtra(kind: "embutidos" | "achuras", ticketId: string, item: Product, personas: number) {
-  const mode = kind === "embutidos" ? "unidad" : achuraMode(item);
-  const current = ticketQty(ticketId, item, mode);
-  let target: number;
-  if (kind === "embutidos") target = personas;
-  else if (mode === "unidad") target = 1;
-  else target = round2((item.indiceAsado || 0) * personas);
-  changeQty(kind, item, mode, current > 0 ? -current : target, DEFAULT_OPTION, ticketId);
+/** Reemplaza la carne del Ticket Asado por la propuesta; los acompañamientos quedan. */
+export function fillMeat(ticketId: string, lines: DraftLine[]) {
+  getTicketEntries(ticketId)
+    .filter((e) => MEAT.has(e.category))
+    .forEach((e) => changeQty(e.category, e.product, e.mode, -e.qty, e.preparacion, ticketId));
+  lines.forEach((l) => changeQty(l.catKey, l.item, l.mode, l.qty, l.preparacion, ticketId));
 }

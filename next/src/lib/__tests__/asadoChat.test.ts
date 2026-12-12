@@ -41,7 +41,7 @@ describe("asado en el chat", () => {
     expect(more![0]).toBe("Vacío|kilo|3");
   });
   it("pregunta cuántos son y no toma como asado un pedido común", () => {
-    expect(run(["ayudame a armar un asado", "8"])[1]).toEqual(["Asado del Medio|kilo|8"]);
+    expect(run(["ayudame a armar un asado", "8"])[1]).toEqual(["Asado del Medio|kilo|4", "Vacío|kilo|3"]);
     for (const text of ["quiero asado", "2 kg de asado", "agregame una provoleta para el asado", "receta de asado"]) {
       expect(planAsado(text, products, {}), text).toBeNull();
     }

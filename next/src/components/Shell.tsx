@@ -12,7 +12,7 @@ import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
 import { AccountSheet } from "./account/AccountSheet";
 import { AsadoButton, AsadoChips, AsadoOverlays } from "./asado/AsadoUi";
-import { useAsado } from "./asado/useAsado";
+import { ASADO_STORAGE_KEY, useAsado } from "./asado/useAsado";
 import { Cart } from "./cart/Cart";
 import { ChatAssistant, type ChatStep } from "./chat/ChatAssistant";
 import { ChatFab } from "./chat/ChatFab";
@@ -50,7 +50,10 @@ export function Shell({ config, products: initialProducts }: { config: Config; p
 
   // El popup de bienvenida aparece al entrar (en el cliente: el HTML estático sale sin él).
   const [chatStep, setChatStep] = useState<ChatStep>("closed");
-  useEffect(() => setChatStep("welcome"), []);
+  // Si recargó en medio de un asado, no se le tapa con la bienvenida.
+  useEffect(() => {
+    if (!sessionStorage.getItem(ASADO_STORAGE_KEY)) setChatStep("welcome");
+  }, []);
 
   // Se restaura el pedido guardado recién en el cliente, para no chocar con el HTML estático.
   useEffect(() => startPersisting(products), [products]);
@@ -125,13 +128,11 @@ export function Shell({ config, products: initialProducts }: { config: Config; p
               collapsed={!!collapsed[catKey]}
               onToggleCollapsed={() => setCollapsed((c) => ({ ...c, [catKey]: !c[catKey] }))}
               entering={searched}
-              // El modo selección solo existe en la grilla (mismo límite que el estático).
-              selection={view === "grid" ? asado.selectionFor(catKey) : undefined}
             />
           ))
         )}
       </section>
-      <AsadoOverlays asado={asado} />
+      <AsadoOverlays asado={asado} products={products} />
       <Cart />
       <Orbe categories={products} onSelectCategory={goToCategory} />
       <Footer whatsappNumber={config.whatsappNumber} about={config.quienesSomos} />

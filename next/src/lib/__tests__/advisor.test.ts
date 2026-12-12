@@ -101,9 +101,9 @@ describe("consejos de cantidad", () => {
     expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|6", "Vacío|kilo|4"]);
     expect(a.text).toContain("1 kg de Asado del Medio y 550 g de Vacío");
   });
-  it("asado para 8: un corte con margen y extras, sin agregar nada solo", () => {
+  it("asado para 8: dos cortes con margen y extras, sin agregar nada solo", () => {
     const a = ask("somos 8 para un asado, cuanta carne llevo?")!;
-    expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|8"]);
+    expect(short(a.proposal)).toEqual(["Asado del Medio|kilo|4", "Vacío|kilo|3"]);
     expect(a.extras!.map((e) => `${e.line.item.name}|${e.line.qty}`)).toContain("Chorizo Puro Cerdo|8");
   });
   it("bases: con hueso 1 kg por persona, magros 550 g", () => {

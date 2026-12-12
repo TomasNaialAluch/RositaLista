@@ -12,7 +12,7 @@
       "gramosCortesMagros": 550,
       "gramosCortesConHueso": 1000
     },
-    "asadoRepartirDesdePersonas": 10,
+    "asadoRepartirDesdePersonas": 8,
     "asadoCortes": ["Asado del Medio", "Vacío"],
     "asadoPorAnimal": {
       "vaca": { "conHueso": "Asado del Medio", "sinHueso": "Vacío" },

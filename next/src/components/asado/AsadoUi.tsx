@@ -1,23 +1,26 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { suggestExtras } from "@/lib/advisor";
 import { computeProgress } from "@/lib/asado";
-import { useCart } from "@/lib/cartStore";
+import { getTicket, getTicketTotal, useCart } from "@/lib/cartStore";
 import { useOrbeElevated } from "@/lib/orbeStore";
+import { getMode, money } from "@/lib/pricing";
+import { amountText } from "@/lib/saleRules";
+import type { Products } from "@/lib/types";
 import { useDialog } from "@/lib/useDialog";
 import type { Asado, AsadoChip } from "./useAsado";
 
 const ORBE_TEXT_PEOPLE =
-  "Elegí cuántas personas van al asado — con eso te voy diciendo cuánta carne te falta a medida que sumás cortes.";
+  "Decime cuántos comen y te voy diciendo para cuántos alcanza lo que sumes.";
 
+/** Llama sobre una parrilla redonda: se reconoce como "asado" aun a tamaño chico. */
 const GrillIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <ellipse cx="12" cy="6" rx="8" ry="2.3" />
-    <path d="M5.2 6.3v1M8.6 6v1.4M12 6v1.4M15.4 6v1.4M18.8 6.3v1" />
-    <path d="M4.5 7.6l-1 8.4" />
-    <path d="M19.5 7.6l1 8.4" />
-    <path d="M6.5 12.3h11" />
-    <path d="M12 21c-1.6 0-2.8-1.1-2.8-2.6 0-1.1.6-1.8 1-2.6.1.7.5 1.1.9.9-.3-1.1.2-1.9 1-2.5.1 1.2.9 1.9 1.5 2.7.5.7.2 1.6-.4 1.9.6-.1 1-.7.9-1.4.5.6.7 1.3.7 2 0 1.5-1.2 2.6-2.8 2.6z" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path fill="currentColor" stroke="none" d="M12.4 1.6c.4 2.3 3.9 3.700 3.9 6.700a4.300 4.300 0 0 1-8.600.200c0-1.600.8-2.700 1.7-3.500.1 1.100.6 1.800 1.3 2.100-.5-2.300.3-4.200 1.700-5.500z" />
+    <path d="M3 13.5h18" />
+    <path d="M5 13.5a7 5 0 0 0 14 0" />
+    <path d="M8.500 18l-2 4.200M15.500 18l2 4.200" />
   </svg>
 );
 
@@ -27,17 +30,20 @@ export function AsadoButton({ asado }: { asado: Asado }) {
     <button
       type="button"
       className={"ca-toggle-btn" + (asado.active ? " ca-toggle-btn--hidden" : "")}
-      aria-label="Calcular asado"
-      title="Calcular asado"
+      title="Calculá cuánta carne llevar"
       onClick={asado.openPeople}
     >
       <GrillIcon />
+      <span>
+        <span className="ca-toggle-extra">Armar </span>
+        <span className="ca-toggle-word">asado</span>
+      </span>
     </button>
   );
 }
 
 const CHIPS: { key: AsadoChip; label: string }[] = [
-  { key: "asado", label: "🔥 Cortes de asado" },
+  { key: "asado", label: "🔥 Cortes para la parrilla" },
   { key: "todos", label: "Ver todos los cortes" },
 ];
 
@@ -79,11 +85,12 @@ function Sheet({ onClose, orbeText, children }: { onClose: () => void; orbeText:
   );
 }
 
-function PeopleModal({ onConfirm, onClose }: { onConfirm: (n: number) => void; onClose: () => void }) {
-  const [n, setN] = useState(8);
+function PeopleModal({ initial, onConfirm, onClose }: { initial: number; onConfirm: (n: number) => void; onClose: () => void }) {
+  const [n, setN] = useState(initial);
   return (
     <Sheet onClose={onClose} orbeText={ORBE_TEXT_PEOPLE}>
-      <p className="ca-modal-title">¿Cuántos son en el asado?</p>
+      <p className="ca-step-label">Paso 1 de 3</p>
+      <p className="ca-modal-title">¿Cuántos comen?</p>
       <div className="ca-stepper">
         <button type="button" className="ca-step-btn ca-minus" aria-label="Restar" onClick={() => setN((v) => Math.max(1, v - 1))}>
           −
@@ -96,54 +103,119 @@ function PeopleModal({ onConfirm, onClose }: { onConfirm: (n: number) => void; o
         </button>
       </div>
       <button type="button" className="ca-confirm-btn" onClick={() => onConfirm(n)}>
-        Empezar
+        Elegir la carne
+      </button>
+      <button type="button" className="ca-modal-cancel" onClick={onClose}>
+        Cancelar
       </button>
     </Sheet>
   );
 }
 
-/** Contador flotante: cuánta carne falta y cuántas provoletas hay sobre las sugeridas. */
-function Widget({ asado }: { asado: Asado }) {
+const asadoTotal = (ticketId: string) => (getTicket(ticketId) ? getTicketTotal(ticketId) : 0);
+
+/** Paso 2: barra fija abajo con lo que alcanza y cuánto va. No tapa los productos. */
+function MeatBar({ asado }: { asado: Asado }) {
   useCart();
   if (!asado.session) return null;
-  const { kgFaltan, pct, provoletaQty, provoletaSugerida } = computeProgress(asado.session.ticketId, asado.session.personas);
+  const { ticketId, personas } = asado.session;
+  const { cubiertas, pct } = computeProgress(ticketId, personas);
+  const total = asadoTotal(ticketId);
   return (
-    <div className="ca-widget">
-      <button type="button" className="ca-widget-close" aria-label="Salir del modo asado" onClick={asado.exit}>
-        &times;
-      </button>
-      <div className="ca-widget-rail">
-        <div className="ca-widget-fill" style={{ height: `${pct}%` }} />
+    <section className="ca-bar" aria-label="Armar el asado">
+      <div className="ca-bar-inner">
+        <div className="ca-bar-top">
+          <span className="ca-step-label">Paso 2 de 3 · La carne</span>
+          <button type="button" className="ca-bar-link" onClick={asado.exit}>
+            Salir
+          </button>
+        </div>
+        <p className="ca-bar-main" aria-live="polite">
+          {cubiertas >= personas ? (
+            <>
+              ✓ La carne alcanza para <strong>los {personas}</strong>
+            </>
+          ) : (
+            <>
+              Alcanza para{" "}
+              <strong>
+                {cubiertas} de {personas}
+              </strong>{" "}
+              personas
+            </>
+          )}
+          <span className="ca-bar-total">{money(total)}</span>
+        </p>
+        <div className="ca-bar-rail">
+          <div className="ca-bar-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="ca-bar-actions">
+          <button type="button" className="ca-bar-btn" onClick={asado.openPeople}>
+            Atrás
+          </button>
+          <button type="button" className="ca-bar-btn" onClick={asado.suggest}>
+            Armámelo vos
+          </button>
+          <button type="button" className="ca-bar-btn ca-bar-btn--primary" onClick={asado.toSides} disabled={total === 0}>
+            Seguir
+          </button>
+        </div>
       </div>
-      <p className="ca-widget-kg">{kgFaltan > 0 ? `${kgFaltan} kg` : "¡Listo!"}</p>
-      <p className="ca-widget-label">de carne</p>
-      <p className="ca-widget-provoleta">
-        {provoletaSugerida > 0 ? `🧀 ${provoletaQty}/${provoletaSugerida} provoletas` : ""}
-      </p>
-      <button type="button" className="ca-widget-finish" onClick={asado.startFinishFlow}>
-        Terminar pedido
-      </button>
-    </div>
+    </section>
   );
 }
 
-/** Contador y modales del modo (todo lo que flota sobre la página). */
-export function AsadoOverlays({ asado }: { asado: Asado }) {
-  const q = asado.question;
+/** Paso 3: todos los acompañamientos juntos, cada uno con su cantidad sugerida y opcional. */
+function SidesSheet({ asado, products }: { asado: Asado; products: Products }) {
+  useCart();
+  if (!asado.session) return null;
+  const { ticketId, personas } = asado.session;
+  const total = asadoTotal(ticketId);
+  return (
+    <Sheet onClose={asado.toMeat} orbeText="Sumá lo que quieras para acompañar. Todo es opcional.">
+      <p className="ca-step-label">Paso 3 de 3</p>
+      <p className="ca-modal-title">Para acompañar</p>
+      <ul className="ca-sides">
+        {suggestExtras(products, [], personas).map((choice) => {
+          const { item, mode, qty } = choice.line;
+          const added = asado.isSideAdded(choice);
+          return (
+            <li key={item.name}>
+              <button type="button" className="ca-side" aria-pressed={added} onClick={() => asado.toggleSide(choice)}>
+                <span className="ca-side-name">
+                  {item.name}
+                  <small>
+                    {amountText(choice.line)} · {money(qty * getMode(item, mode)!.unitPrice)}
+                  </small>
+                </span>
+                <span className="ca-side-state">{added ? "✓ Sumado" : "Sumar"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="ca-summary" aria-live="polite">
+        Tu asado para {personas}: <strong>{money(total)}</strong>
+        <small>{money(Math.round(total / personas / 100) * 100)} cada uno</small>
+      </p>
+      <button type="button" className="ca-confirm-btn" onClick={asado.finish}>
+        Ver mi pedido
+      </button>
+      <button type="button" className="ca-modal-cancel" onClick={asado.toMeat}>
+        Atrás
+      </button>
+    </Sheet>
+  );
+}
+
+/** Barra y hojas del modo (todo lo que flota sobre la página). */
+export function AsadoOverlays({ asado, products }: { asado: Asado; products: Products }) {
   return (
     <>
-      <Widget asado={asado} />
-      {asado.askingPeople && <PeopleModal onConfirm={asado.start} onClose={asado.closePeople} />}
-      {q && (
-        <Sheet onClose={asado.closeQuestion} orbeText={q.pregunta}>
-          <p className="ca-modal-title">{q.pregunta}</p>
-          <button type="button" className="ca-confirm-btn" onClick={() => asado.accept(q.key)}>
-            Sí, agregar
-          </button>
-          <button type="button" className="ca-modal-cancel" onClick={asado.decline}>
-            No, gracias
-          </button>
-        </Sheet>
+      {asado.step === 2 && <MeatBar asado={asado} />}
+      {asado.step === 3 && <SidesSheet asado={asado} products={products} />}
+      {asado.askingPeople && (
+        <PeopleModal initial={asado.session?.personas ?? 8} onConfirm={asado.start} onClose={asado.closePeople} />
       )}
     </>
   );

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { favoriteKey, toggleFavorite } from "@/lib/account/data";
 import { updateData, useAccount, withAccount, getAccount } from "@/lib/account/store";
-import { useCart } from "@/lib/cartStore";
+import { changeQty, getLineQty, useCart } from "@/lib/cartStore";
 import { DEFAULT_OPTION, hasChoice } from "@/lib/preparation";
 import { useEstilo } from "@/lib/estilo";
 import { getSaleModes, priceParts, money } from "@/lib/pricing";
@@ -14,23 +14,16 @@ import { DetailModal, ModeModal, PrepModal, QuantityModal } from "./PurchaseModa
 
 export type ItemVariant = "grid" | "list";
 
-/** Modo selección (usado por Calcular Asado para embutidos/achuras): reemplaza el flujo de compra por "Seleccionar". */
-export interface SelectionController {
-  isSelected: (item: Product) => boolean;
-  toggle: (item: Product) => void;
-}
-
 type Flow =
   | null
   | { kind: "mode" }
-  | { kind: "prep"; mode: SaleMode; after: "add" | "detail" }
+  | { kind: "prep"; mode: SaleMode }
   | { kind: "qty"; mode: SaleMode; preparacion: string };
 
 interface Props {
   variant: ItemVariant;
   catKey: string;
   item: Product;
-  selection?: SelectionController;
   /** Aplica la animación de entrada (cuando aparece por el buscador). */
   entering?: boolean;
 }
@@ -40,7 +33,7 @@ interface Props {
  * ProductList.createProductRow del estático, que eran casi copias. La única diferencia entre
  * variantes es el prefijo de clases (rc-/rl-) y el wrapper.
  */
-export function ProductItem({ variant, catKey, item, selection, entering }: Props) {
+export function ProductItem({ variant, catKey, item, entering }: Props) {
   useCart();
   const grid = variant === "grid";
   const p = grid ? "rc" : "rl";
@@ -115,7 +108,6 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
     hasMultipleCombos && primary && `${root}--tappable`,
     entering && `${root}--entering`,
     grid && account.status !== "off" && "rc-card--fav",
-    selection && grid && selection.isSelected(item) && "rc-card--selected",
   ]
     .filter(Boolean)
     .join(" ");
@@ -191,30 +183,28 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
     setFlow({ kind: "qty", mode, preparacion });
   }
 
+  /** Pasa lo recién agregado a otra preparación, sin cambiar la cantidad. */
+  function changePrep(mode: SaleMode, from: string, to: string) {
+    const qty = getLineQty(catKey, item, mode.key, from);
+    if (from === to || !qty) return;
+    changeQty(catKey, item, mode.key, -qty, from);
+    changeQty(catKey, item, mode.key, qty, to);
+    setPrimaryKey({ modeKey: mode.key, preparacion: to });
+    setFlow({ kind: "qty", mode, preparacion: to });
+  }
+
   /** Si el producto tiene opciones de preparación pregunta cuál; si no, sigue directo con la default. */
-  function withPrepStep(mode: SaleMode, after: "add" | "detail") {
-    if (hasChoice(item)) setFlow({ kind: "prep", mode, after });
-    else if (after === "add") addCombo(mode, DEFAULT_OPTION);
+  function withPrepStep(mode: SaleMode) {
+    if (hasChoice(item)) setFlow({ kind: "prep", mode });
   }
 
   function onAddClick() {
     if (modes.length > 1) setFlow({ kind: "mode" });
-    else withPrepStep(modes[0], "add");
+    else addCombo(modes[0], DEFAULT_OPTION);
   }
 
   let action: React.ReactNode;
-  if (selection) {
-    const selected = selection.isSelected(item);
-    action = (
-      <button
-        type="button"
-        className={`${p}-select-btn` + (selected ? ` ${p}-select-btn--selected` : "")}
-        onClick={() => selection.toggle(item)}
-      >
-        {selected ? "✓ Seleccionado" : "Seleccionar"}
-      </button>
-    );
-  } else if (!primary) {
+  if (!primary) {
     action = (
       <button type="button" className={`${p}-add-btn`} aria-label={`Agregar ${item.name}`} onClick={onAddClick}>
         + Agregar
@@ -254,7 +244,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
       if (!(e.target as HTMLElement).closest(".rc-action, .fav-btn")) setDetailOpen(true);
       return;
     }
-    if (selection || !hasMultipleCombos || !primary) return;
+    if (!hasMultipleCombos || !primary) return;
     if ((e.target as HTMLElement).closest(`.${p}-stepper, .${p}-add-btn, .fav-btn`)) return;
     setDetailOpen(true);
   }
@@ -270,8 +260,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
           modes={modes}
           onCancel={() => setFlow(null)}
           onChoose={(mode) => {
-            setFlow(null);
-            withPrepStep(mode, "add");
+            addCombo(mode, DEFAULT_OPTION);
           }}
         />
       )}
@@ -281,12 +270,8 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
           item={item}
           onCancel={() => setFlow(null)}
           onChoose={(prep) => {
-            const { mode, after } = flow;
-            if (after === "add") addCombo(mode, prep);
-            else {
-              addOrIncrement(catKey, item, mode, prep);
-              setFlow(null);
-            }
+            addOrIncrement(catKey, item, flow.mode, prep);
+            setFlow(null);
           }}
         />
       )}
@@ -298,6 +283,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
           modes={modes}
           mode={flow.mode}
           preparacion={flow.preparacion}
+          onPrep={(prep) => changePrep(flow.mode, flow.preparacion, prep)}
           onClose={() => setFlow(null)}
         />
       )}
@@ -316,7 +302,7 @@ export function ProductItem({ variant, catKey, item, selection, entering }: Prop
               </div>
             ) : undefined
           }
-          onAskPrep={(mode) => withPrepStep(mode, "detail")}
+          onAskPrep={withPrepStep}
           onClose={() => setDetailOpen(false)}
         />
       )}

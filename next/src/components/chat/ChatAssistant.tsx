@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { addRecipe } from "@/lib/account/data";
 import { planAsado, type AsadoState } from "@/lib/asadoChat";
 import { updateData, useAccount, withAccount } from "@/lib/account/store";
-import { advise, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
+import { advise, proposalTotal, suggestExtras, type Advice, type Memory } from "@/lib/advisor";
 import { askAssistant, assistantEnabled, loadAssistant, turnText, type AskModel, type PastTurn } from "@/lib/assistantClient";
 import type { AssistantTurn } from "@/lib/aiAssistant";
 import { toSavedItem } from "@/lib/account/data";
@@ -155,6 +155,15 @@ export function ChatAssistant({
     progressed();
     updateOrder((d) => mergeLines(d, lines));
     setWantsMore(false);
+  }
+
+  /** La propuesta del asado junto con todos sus acompañamientos, de un toque. */
+  function acceptAll() {
+    if (!offer?.proposal || !offer.extras) return;
+    const sides = offer.extras.map((c) => c.line);
+    acceptProposal("Sí, con todo");
+    add(sides);
+    setOffer(null);
   }
 
   function acceptProposal(said: string) {
@@ -580,8 +589,17 @@ export function ChatAssistant({
                   <div className="chat-offer">
                     {offer.proposal && (
                       <div className="chat-choices">
-                        <button type="button" className="chat-choice chat-choice--primary" onClick={() => acceptProposal("Sí, agregalo")}>
-                          Sí, agregar
+                        {offer.isAsado && !!offer.extras?.length && (
+                          <button type="button" className="chat-choice chat-choice--primary" onClick={acceptAll}>
+                            Sí, con todo · {money(proposalTotal([...offer.proposal, ...offer.extras.map((c) => c.line)]))}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={"chat-choice" + (offer.isAsado && offer.extras?.length ? "" : " chat-choice--primary")}
+                          onClick={() => acceptProposal("Sí, agregalo")}
+                        >
+                          {offer.isAsado && offer.extras?.length ? "Solo la carne" : "Sí, agregar"}
                         </button>
                         <button type="button" className="chat-choice" onClick={() => declineProposal("No, gracias")}>
                           No, gracias

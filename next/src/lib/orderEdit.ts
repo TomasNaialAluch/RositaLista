@@ -42,6 +42,45 @@ export interface Replacement {
   note?: string;
 }
 
+const BY = /\b(?:cambi\w*|reemplaz\w*) (.+?) por (.+)$/;
+const INSTEAD = /^(.*?) ?\b(?:en vez|en lugar) del? (.+?)(?: (?:quiero|queria|pone|poneme|dame|pon) (.+))?$/;
+
+/**
+ * "4 kg de vacío en vez del asado", "cambiame el asado por vacío": sale un corte anotado y entra otro. Si no
+ * dice cuánto y el que sale iba por kilo, entran los mismos kilos. null = no es un cambio de corte.
+ */
+function swapInOrder(plain: string, products: Products, draft: DraftLine[]): Replacement | null {
+  const by = plain.match(BY);
+  const instead = by ? null : plain.match(INSTEAD);
+  const oldText = by?.[1] ?? instead?.[2];
+  const newText = by?.[2] ?? (instead?.[3] || instead?.[1]);
+  if (!oldText || !newText) return null;
+
+  const named = (text: string) => {
+    const p = parseOrder(text, products, draft);
+    return [...p.lines, ...p.questions.flatMap((q) => q.choices.map((c) => c.line))].map((l) => l.item);
+  };
+  const outNames = new Set(named(oldText));
+  const out = draft.filter((d) => outNames.has(d.item));
+  if (!out.length) return null;
+
+  let parsed = parseOrder(newText, products, draft);
+  const wanted = parsed.lines[0]?.item ?? parsed.questions[0]?.choices[0]?.line.item;
+  // Si el que entra ya estaba anotado, no queda claro cuánto: lo resuelve el resto del chat.
+  if (!wanted || draft.some((d) => d.item === wanted)) return null;
+  if (!parsed.lines.length && out[0].mode === "kilo") {
+    const retry = parseOrder(`${out[0].qty} kg de ${wanted.name}`, products, draft);
+    if (retry.lines.length) parsed = retry;
+  }
+
+  return {
+    next: [...draft.filter((d) => !out.includes(d) && !parsed.lines.some((l) => l.item === d.item)), ...parsed.lines],
+    questions: parsed.questions,
+    changed: parsed.lines,
+    note: `Saqué ${[...new Set(out.map((d) => d.item.name))].join(" y ")}.`,
+  };
+}
+
 /** "Perdón, 3": se está corrigiendo. */
 const SORRY = /\b(?:perdon|me equivoque)\b/;
 /** Pide sumar de forma explícita. */
@@ -70,6 +109,8 @@ export function replaceInOrder(
   asked?: Product,
   recent?: Product
 ): Replacement | null {
+  const swap = swapInOrder(plain, products, draft);
+  if (swap) return swap;
   if (!draft.length || SWAP.test(plain) || (ADD.test(plain) && !MODIFY.test(plain))) return null;
   const clauses = normalize(text).split(CLAUSES).map((c) => c.trim()).filter(Boolean);
   const negated = clauses.filter((c) => NEGATED.test(c));

@@ -75,8 +75,7 @@ export function Cart() {
   useDialog(contentRef, closeCart, open);
 
   const entries = getAllEntries();
-  const totalQty = round2(entries.reduce((s, e) => s + e.qty, 0));
-  const visible = totalQty > 0;
+  const visible = entries.length > 0;
   // La barra del carrito empuja hacia arriba a la nav/Orbe para no taparla.
   useEffect(() => {
     setLifted(visible);
@@ -123,7 +122,7 @@ export function Cart() {
       <div className={"cart-bar" + (visible ? " visible" : "")}>
         <div className="cart-bar-inner">
           <div className="cart-summary">
-            <span>{totalQty}</span> productos · <strong>{money(getGrandTotal())}</strong>
+            <span>{entries.length}</span> {entries.length === 1 ? "producto" : "productos"} · <strong>{money(getGrandTotal())}</strong>
           </div>
           <button type="button" className="cart-btn-primary" onClick={openCart}>
             Ver pedido

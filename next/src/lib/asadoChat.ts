@@ -108,12 +108,12 @@ function asadoFor(products: Products, state: AsadoState, count: number, tooMuch:
   return {
     state,
     text: [
-      `Asado para ${people(count)}:`,
+      `Para el asado de ${people(count)}:`,
       ...rows.map((r) => `• ${amountText(r.line)} de ${r.name}${rows.length > 1 ? ` (para ${r.diners})` : ""}`),
       ...rows.flatMap((r) => (r.minimum ? `${r.name}: ${r.minimum}, por eso va un poco más.` : [])),
       `Calculo ${porciones.asado.gramosCortesConHueso / 1000} kg por persona con hueso y ${porciones.asado.gramosCortesMagros} g sin hueso. En total son unos ${kg} kg de carne.`,
       ...(tooMuch && withBone ? ["Si te parece mucho, con cortes sin hueso se lleva menos peso."] : []),
-      `${money(proposalTotal(lines))} aprox. ¿Te lo agrego?`,
+      `${money(proposalTotal(lines))} aprox., unos ${money(Math.round(proposalTotal(lines) / count / 100) * 100)} de carne por persona. ¿Te lo agrego?`,
     ].join("\n"),
     proposal: lines,
     extras: suggestExtras(products, lines, count),

@@ -1,25 +1,39 @@
+/* Botón con nombre: solo con el ícono no se entendía qué hacía. */
 .ca-toggle-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid var(--border);
-  background: #fff;
-  color: var(--text-muted);
-  border-radius: 10px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 1.5px solid var(--rosita-pink-dark);
+  background: var(--rosita-pink-light);
+  color: var(--rosita-pink-dark);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .ca-toggle-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 
-.ca-toggle-btn:hover {
-  border-color: var(--rosita-pink);
-  color: var(--rosita-pink-dark);
+.ca-toggle-btn:hover,
+.ca-toggle-btn:focus-visible {
+  background: var(--rosita-pink-dark);
+  color: #fff;
+}
+
+/* En celular no entra "Armar asado" al lado de los botones de vista. */
+@media (max-width: 479px) {
+  .ca-toggle-extra { display: none; }
+  .ca-toggle-word { text-transform: capitalize; }
 }
 
 .ca-toggle-btn--hidden {
@@ -44,102 +58,191 @@ body.ca-active::after {
   50% { opacity: 1; }
 }
 
-/* ---- Contador flotante ---------------------------------------------------- */
+/* ---- Paso 2: barra fija abajo --------------------------------------------- */
 
-.ca-widget {
+/* La barra ya muestra el total: la del carrito se esconde mientras dura el modo. */
+body.ca-active .cart-bar { display: none; }
+body.ca-active { padding-bottom: 180px; }
+body.ca-active .rn-wrap,
+body.ca-active .orbe-wrap:not(.orbe-wrap--elevated) { bottom: 176px; }
+body.ca-active .rosa-fab { bottom: calc(186px + env(safe-area-inset-bottom)); }
+
+.ca-bar {
   position: fixed;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 86px;
-  padding: 14px 8px 10px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 46;
   background: #fff;
-  border-radius: 20px;
-  box-shadow: var(--shadow);
-  box-sizing: border-box;
-  text-align: center;
+  border-top: 2px solid var(--rosita-pink-dark);
+  box-shadow: 0 -6px 20px rgba(43, 34, 36, 0.14);
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
 }
 
-.ca-widget-close {
-  position: absolute;
-  top: 4px;
-  right: 8px;
-  border: none;
-  background: transparent;
+.ca-bar-inner { max-width: 640px; margin: 0 auto; }
+
+.ca-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ca-step-label {
+  margin: 0;
   color: var(--text-muted);
-  font-size: 1.05rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.ca-widget-rail {
-  width: 14px;
-  height: 130px;
+.ca-bar-link {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  padding: 6px 0 6px 16px;
+  cursor: pointer;
+}
+
+.ca-bar-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 2px 0 6px;
+  color: var(--text);
+}
+
+.ca-bar-total {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--rosita-pink-dark);
+}
+
+.ca-bar-rail {
+  height: 8px;
   background: var(--rosita-pink-light);
   border-radius: 999px;
   overflow: hidden;
+}
+
+.ca-bar-fill {
+  height: 100%;
+  background: var(--rosita-pink-dark);
+  transition: width 0.3s ease;
+}
+
+.ca-bar-actions {
   display: flex;
-  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
 }
 
-@media (max-height: 640px) {
-  .ca-widget-rail { height: 90px; }
-}
-
-.ca-widget-fill {
-  width: 100%;
-  height: 0%;
-  background: var(--rosita-pink-dark);
+.ca-bar-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--rosita-pink-dark);
   border-radius: 999px;
-  transition: height 0.3s ease;
-}
-
-.ca-widget-kg {
-  font-family: 'Playfair Display', serif;
-  font-weight: 700;
+  background: #fff;
   color: var(--rosita-pink-dark);
-  font-size: 1rem;
-  margin: 0;
-  line-height: 1.1;
-}
-
-.ca-widget-label {
-  font-family: 'Inter', system-ui, sans-serif;
-  color: var(--text-muted);
-  font-size: 0.62rem;
-  margin: 0;
-}
-
-.ca-widget-provoleta {
-  font-family: 'Inter', system-ui, sans-serif;
-  color: var(--text-muted);
-  font-size: 0.6rem;
-  margin: 0;
-  min-height: 12px;
-}
-
-.ca-widget-finish {
-  width: 100%;
-  border: none;
-  background: var(--rosita-pink);
-  color: #fff;
-  font-family: 'Inter', system-ui, sans-serif;
+  font: inherit;
+  font-size: 0.88rem;
   font-weight: 700;
-  font-size: 0.66rem;
-  padding: 8px 2px;
-  border-radius: 999px;
+  white-space: nowrap;
   cursor: pointer;
-  margin-top: 2px;
 }
 
-.ca-widget-finish:hover {
+.ca-bar-btn--primary {
+  flex: 1;
   background: var(--rosita-pink-dark);
+  color: #fff;
+}
+
+.ca-bar-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- Paso 3: acompañamientos ---------------------------------------------- */
+
+.ca-sides {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ca-side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ca-side[aria-pressed="true"] {
+  border-color: var(--rosita-pink-dark);
+  background: var(--rosita-pink-light);
+}
+
+.ca-side-name small {
+  display: block;
+  color: var(--text-muted);
+}
+
+.ca-side-state {
+  color: var(--rosita-pink-dark);
+  font-weight: 700;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.ca-summary {
+  margin: 0 0 12px;
+  text-align: center;
+  color: var(--text);
+}
+
+.ca-summary small {
+  display: block;
+  color: var(--text-muted);
+}
+
+/* ---- Preparación dentro de la ventana de cantidad ------------------------- */
+
+.prep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.prep-chip {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.prep-chip[aria-pressed="true"] {
+  border-color: var(--rosita-pink-dark);
+  background: var(--rosita-pink-dark);
+  color: #fff;
 }
 
 /* ---- Modales (mismo patrón visual que cards.js/productList.js, duplicado

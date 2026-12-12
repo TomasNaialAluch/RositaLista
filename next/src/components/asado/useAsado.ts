@@ -1,23 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  CHORIZO_DEFAULT_NAME,
-  PROVOLETA_NAME,
-  isExtraSelected,
-  missingExtras,
-  startAsadoTicket,
-  toggleExtra,
-  type ExtraKey,
-} from "@/lib/asado";
-import { changeQty, createTicket, getTicket, setActiveTicketId, useCart } from "@/lib/cartStore";
+import { fillMeat, startAsadoTicket } from "@/lib/asado";
+import { asadoPlan } from "@/lib/advisor";
+import { changeQty, getTicket, getTicketEntries, setActiveTicketId, useCart } from "@/lib/cartStore";
 import { openCart } from "@/lib/cartUi";
 import { dock } from "@/lib/orbeStore";
+import type { Choice } from "@/lib/orderParser";
 import type { Products } from "@/lib/types";
-import type { SelectionController } from "../catalog/ProductItem";
 
-const ORBE_TEXT_WELCOME =
-  "Te voy guiando: fijate el contador de la derecha para ver cuánta carne te falta, y sumá los cortes que quieras desde el catálogo.";
+const ORBE_TEXT_WELCOME = "Sumá la carne que quieras. Abajo vas viendo para cuántos alcanza.";
+/** Para que al recargar la página no se pierda el paso en el que estaba. */
+export const ASADO_STORAGE_KEY = "rosita-asado";
 
 export type AsadoChip = "asado" | "todos";
 
@@ -26,23 +20,39 @@ interface Session {
   personas: number;
 }
 
-type Missing = ReturnType<typeof missingExtras>;
-
 /**
- * Ciclo de vida del modo Asado (docs/calcularAsado-guia.md). Reúne el estado que en el estático
- * estaba repartido entre calcularAsado.js, app.js, AsadoFilter y el modo selección de Cards.
+ * Armar el asado en tres pasos: cuántos comen, la carne (desde el catálogo) y los acompañamientos.
  */
 export function useAsado(products: Products, goToCategory: (catKey: string) => void) {
   useCart();
   const [askingPeople, setAskingPeople] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
+  const [step, setStep] = useState<2 | 3>(2);
   const [chip, setChip] = useState<AsadoChip>("asado");
-  const [selectionCat, setSelectionCat] = useState<"embutidos" | "achuras" | null>(null);
-  const [question, setQuestion] = useState<{ missing: Missing; index: number } | null>(null);
 
   const active = session !== null;
 
-  // La clase en <body> deja lugar al contador flotante mientras dura el modo.
+  // Se retoma después de recargar, si el ticket sigue en el carrito (que ya se restauró antes).
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(ASADO_STORAGE_KEY) ?? "null") as Session | null;
+      if (saved && getTicket(saved.ticketId)) setSession(saved);
+    } catch {
+      // Sin almacenamiento (o con basura guardada) simplemente no se retoma.
+    }
+  }, []);
+
+  const remember = (next: Session | null) => {
+    setSession(next);
+    try {
+      if (next) sessionStorage.setItem(ASADO_STORAGE_KEY, JSON.stringify(next));
+      else sessionStorage.removeItem(ASADO_STORAGE_KEY);
+    } catch {
+      // Sin almacenamiento el paso dura lo que dure la página.
+    }
+  };
+
+  // La clase en <body> deja lugar a la barra de abajo mientras dura el modo.
   useEffect(() => {
     if (!active) return;
     document.body.classList.add("ca-active");
@@ -51,9 +61,8 @@ export function useAsado(products: Products, goToCategory: (catKey: string) => v
 
   /** Apaga el modo. Lo que hay en el Ticket Asado queda tal cual. */
   const exit = useCallback(() => {
-    setSession(null);
-    setSelectionCat(null);
-    setQuestion(null);
+    remember(null);
+    setStep(2);
     dock();
   }, []);
 
@@ -63,95 +72,65 @@ export function useAsado(products: Products, goToCategory: (catKey: string) => v
     if (ticketGone) exit();
   }, [ticketGone, exit]);
 
+  /** Paso 1 listo: arranca el asado, o cambia la cantidad de gente si ya estaba armando. */
   function start(personas: number) {
     setAskingPeople(false);
-    setSession({ ticketId: startAsadoTicket(), personas });
-    setChip("asado");
-    dock(ORBE_TEXT_WELCOME);
-  }
-
-  /** No falta nada (o dijo que no a todo): cierra el modo y abre un ticket nuevo "para la casa". */
-  function finish() {
-    exit();
-    setActiveTicketId(createTicket());
-    openCart();
-  }
-
-  /** Botón "Terminar pedido": pregunta una por una las categorías que faltan. */
-  function startFinishFlow() {
-    if (!session) return;
-    setSelectionCat(null);
-    const missing = missingExtras(session.ticketId, products);
-    if (missing.length === 0) finish();
-    else setQuestion({ missing, index: 0 });
-  }
-
-  /** "Sí" a un extra: la cadena se corta ahí; puede volver a tocar "Terminar pedido" después. */
-  function accept(key: ExtraKey) {
-    if (!session) return;
-    const { ticketId, personas } = session;
-    const find = (name: string) => products[key]?.items.find((i) => i.name === name);
-    setQuestion(null);
-
-    if (key === "embutidos") {
-      const chorizo = find(CHORIZO_DEFAULT_NAME);
-      if (chorizo) changeQty(key, chorizo, "unidad", personas, undefined, ticketId);
-      setSelectionCat(key);
-      dock(
-        `Ya sumamos ${personas} ${chorizo ? "chorizos" : "unidades"}, 1 por persona. Elegí qué otros embutidos querés agregar — cada uno se suma también a razón de 1 por persona.`
-      );
-    } else if (key === "achuras") {
-      // Mondongo/Hígado quedan fuera de "Cortes de asado": se fuerza "Ver todos" para poder elegirlos.
-      setChip("todos");
-      setSelectionCat(key);
-      dock("Elegí qué achuras querés agregar — cada una se suma a razón de lo que come una persona en promedio.");
-    } else {
-      const provoleta = find(PROVOLETA_NAME);
-      const sugerida = Math.ceil(personas / 2);
-      if (provoleta) changeQty(key, provoleta, "unidad", sugerida, undefined, ticketId);
-      dock(
-        `Ya sumamos ${sugerida} ${sugerida === 1 ? "provoleta" : "provoletas"} — 1 cada 2 personas. Podés ajustar la cantidad tocando la card.`
-      );
+    const ticketId = session?.ticketId ?? startAsadoTicket();
+    setActiveTicketId(ticketId);
+    remember({ ticketId, personas });
+    setStep(2);
+    if (!session) {
+      setChip("asado");
+      dock(ORBE_TEXT_WELCOME);
+      goToCategory(Object.keys(products)[0]);
     }
-    goToCategory(key);
   }
 
-  function decline() {
-    if (!question) return;
-    const index = question.index + 1;
-    if (index >= question.missing.length) finish();
-    else setQuestion({ ...question, index });
+  /** "Armámelo vos": la carne sugerida para esa cantidad de gente. */
+  function suggest() {
+    if (!session) return;
+    const lines = asadoPlan(products, session.personas).proposal ?? [];
+    fillMeat(session.ticketId, lines);
   }
 
-  /** Controlador del modo selección para una categoría (solo se usa en vista grilla). */
-  function selectionFor(catKey: string): SelectionController | undefined {
-    if (!session || selectionCat !== catKey) return undefined;
-    const { ticketId, personas } = session;
-    const kind = selectionCat;
-    return {
-      isSelected: (item) => isExtraSelected(kind, ticketId, item),
-      toggle: (item) => toggleExtra(kind, ticketId, item, personas),
-    };
+  const entryOf = (choice: Choice) =>
+    session && getTicket(session.ticketId)
+      ? getTicketEntries(session.ticketId).filter((e) => e.product.name === choice.line.item.name)
+      : [];
+
+  /** Pone o saca un acompañamiento del asado. */
+  function toggleSide(choice: Choice) {
+    if (!session) return;
+    const had = entryOf(choice);
+    const { catKey, item, mode, qty, preparacion } = choice.line;
+    if (had.length) had.forEach((e) => changeQty(e.category, e.product, e.mode, -e.qty, e.preparacion, session.ticketId));
+    else changeQty(catKey, item, mode, qty, preparacion, session.ticketId);
+  }
+
+  /** Ya está: queda el ticket del asado activo y se abre el pedido. */
+  function finish() {
+    if (session) setActiveTicketId(session.ticketId);
+    exit();
+    openCart();
   }
 
   return {
     active,
     session,
+    step,
     chip,
     setChip,
     askingPeople,
-    openPeople: () => !active && setAskingPeople(true),
-    closePeople: () => {
-      setAskingPeople(false);
-    },
+    openPeople: () => setAskingPeople(true),
+    closePeople: () => setAskingPeople(false),
     start,
     exit,
-    startFinishFlow,
-    question: question ? question.missing[question.index] : null,
-    accept,
-    decline,
-    closeQuestion: () => setQuestion(null),
-    selectionFor,
+    suggest,
+    toSides: () => setStep(3),
+    toMeat: () => setStep(2),
+    isSideAdded: (choice: Choice) => entryOf(choice).length > 0,
+    toggleSide,
+    finish,
   };
 }
 

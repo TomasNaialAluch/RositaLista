@@ -2,7 +2,7 @@
 
 import { Icons } from "@/lib/icons";
 import type { Category } from "@/lib/types";
-import { ProductItem, type ItemVariant, type SelectionController } from "./ProductItem";
+import { ProductItem, type ItemVariant } from "./ProductItem";
 
 interface Props {
   catKey: string;
@@ -10,13 +10,11 @@ interface Props {
   view: ItemVariant;
   collapsed: boolean;
   onToggleCollapsed: () => void;
-  /** Controlador del modo selección si está activo para ESTA categoría (Calcular Asado). */
-  selection?: SelectionController;
   entering?: boolean;
 }
 
 /** Título colapsable + grilla o lista de productos de una categoría. */
-export function CategorySection({ catKey, category, view, collapsed, onToggleCollapsed, selection, entering }: Props) {
+export function CategorySection({ catKey, category, view, collapsed, onToggleCollapsed, entering }: Props) {
   const grid = view === "grid";
   return (
     <section
@@ -45,7 +43,6 @@ export function CategorySection({ catKey, category, view, collapsed, onToggleCol
                 variant={view}
                 catKey={catKey}
                 item={item}
-                selection={selection}
                 entering={entering}
               />
             ))}

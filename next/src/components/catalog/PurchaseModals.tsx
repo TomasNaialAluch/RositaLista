@@ -134,6 +134,7 @@ export function QuantityModal({
   modes,
   mode,
   preparacion,
+  onPrep,
   onClose,
 }: Common & {
   catKey: string;
@@ -141,6 +142,7 @@ export function QuantityModal({
   modes: SaleMode[];
   mode: SaleMode;
   preparacion: string;
+  onPrep: (preparacion: string) => void;
   onClose: () => void;
 }) {
   useCart();
@@ -149,12 +151,26 @@ export function QuantityModal({
 
   const titleParts = [item.name];
   if (modes.length > 1) titleParts.push(modeLabel(mode));
-  if (preparacion !== DEFAULT_OPTION) titleParts.push(preparacion);
 
   return (
     <Overlay p={p} onClose={onClose}>
       <p className={`${p}-modal-title`}>{titleParts.join(" · ")}</p>
       <p className={`${p}-modal-mode-detail`}>{mode.detail}</p>
+      {hasChoice(item) && (
+        <div className="prep-chips" role="group" aria-label="Cómo lo querés">
+          {getOptions(item).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="prep-chip"
+              aria-pressed={option === preparacion}
+              onClick={() => onPrep(option)}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
       <Stepper
         p={p}
         mode={mode}

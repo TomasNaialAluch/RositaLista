@@ -79,37 +79,21 @@ describe("progreso", () => {
   });
 });
 
-describe("extras", () => {
-  it("embutidos: 1 unidad por persona, y volver a tocar lo saca", () => {
+describe("armado de la carne", () => {
+  it("reemplaza la carne y deja los acompañamientos", () => {
     const id = ctx.asado.startAsadoTicket();
-    const chorizo = find("embutidos", "Chorizo Puro Cerdo");
-    ctx.asado.toggleExtra("embutidos", id, chorizo, 6);
-    expect(ctx.asado.ticketQty(id, chorizo, "unidad")).toBe(6);
-    expect(ctx.asado.isExtraSelected("embutidos", id, chorizo)).toBe(true);
-    ctx.asado.toggleExtra("embutidos", id, chorizo, 6);
-    expect(ctx.asado.isExtraSelected("embutidos", id, chorizo)).toBe(false);
+    ctx.store.changeQty("vacuno", find("vacuno", "Vacío"), "kilo", 9);
+    ctx.store.changeQty("provoleta", find("provoleta", "Provoleta"), "unidad", 4);
+    ctx.asado.fillMeat(id, [
+      { catKey: "vacuno", item: find("vacuno", "Asado del Medio"), mode: "kilo", qty: 4, preparacion: "Sin manipular" },
+    ]);
+    expect(ctx.store.getTicketEntries(id).map((e) => `${e.product.name}|${e.qty}`)).toEqual(["Asado del Medio|4", "Provoleta|4"]);
+    expect(ctx.asado.computeProgress(id, 8).cubiertas).toBe(4);
   });
 
-  it("achuras por kilo: índice × personas; pieza entera: 1", () => {
+  it("volver a armar el asado no duplica el ticket", () => {
     const id = ctx.asado.startAsadoTicket();
-    ctx.asado.toggleExtra("achuras", id, find("achuras", "Molleja"), 8);
-    ctx.asado.toggleExtra("achuras", id, find("achuras", "Mondongo"), 8);
-    expect(ctx.asado.ticketQty(id, find("achuras", "Molleja"), "kilo")).toBe(2);
-    expect(ctx.asado.ticketQty(id, find("achuras", "Mondongo"), "unidad")).toBe(1);
-  });
-
-  it("opera sobre el Ticket Asado aunque haya otro ticket activo", () => {
-    const id = ctx.asado.startAsadoTicket();
-    const other = ctx.store.createTicket("Casa");
-    ctx.store.setActiveTicketId(other);
-    ctx.asado.toggleExtra("embutidos", id, find("embutidos", "Chorizo Puro Cerdo"), 3);
-    expect(ctx.store.getTicketEntries(other)).toEqual([]);
-    expect(ctx.store.getTicketEntries(id)).toHaveLength(1);
-  });
-
-  it("la cadena final solo pregunta por lo que falta", () => {
-    const id = ctx.asado.startAsadoTicket();
-    ctx.asado.toggleExtra("embutidos", id, find("embutidos", "Chorizo Puro Cerdo"), 3);
-    expect(ctx.asado.missingExtras(id, products).map((m) => m.key)).toEqual(["provoleta", "achuras"]);
+    ctx.store.changeQty("vacuno", find("vacuno", "Vacío"), "kilo", 3);
+    expect(ctx.asado.startAsadoTicket()).toBe(id);
   });
 });

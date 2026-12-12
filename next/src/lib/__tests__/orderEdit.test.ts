@@ -16,6 +16,18 @@ describe("cambiar el pedido escribiendo", () => {
     expect(sum(r.next).filter((s) => s.startsWith("Vacío"))).toEqual(["Vacío|4"]);
     expect(r.next.length).toBe(draft().length);
   });
+  it("cambia un corte por otro en vez de sumarlo", () => {
+    const asado = () => parseOrder("8 kilos de asado del medio", products, []).lines;
+    for (const t of ["quiero 4 kg de vacio en vez del asado", "en vez del asado quiero 4 kg de vacio", "cambiame el asado por 4 kg de vacio"]) {
+      expect(sum(replaceInOrder(t, plain(t), products, asado())!.next), t).toEqual(["Vacío|4"]);
+    }
+  });
+  it("al cambiar de corte sin decir cuánto usa los mismos kilos", () => {
+    const t = "mejor vacio en lugar del asado";
+    const r = replaceInOrder(t, plain(t), products, parseOrder("8 kilos de asado del medio", products, []).lines)!;
+    expect(sum(r.next)).toEqual(["Vacío|8"]);
+    expect(r.note).toBe("Saqué Asado del Medio.");
+  });
   it("entiende 'que sean' y mantiene la preparación", () => {
     const t = "al final el peceto que sean 3";
     const r = replaceInOrder(t, plain(t), products, draft())!;
