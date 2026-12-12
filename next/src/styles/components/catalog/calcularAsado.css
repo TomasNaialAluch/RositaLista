@@ -163,6 +163,117 @@ body.ca-active .rosa-fab { bottom: calc(186px + env(safe-area-inset-bottom)); }
 
 .ca-bar-btn:disabled { opacity: 0.45; cursor: default; }
 
+/* Con la lista abierta, los botones flotantes la taparían. */
+body.ca-active:has(.ca-list) .rn-wrap,
+body.ca-active:has(.ca-list) .rosa-fab,
+body.ca-active:has(.ca-list) .orbe-wrap:not(.orbe-wrap--elevated) { visibility: hidden; }
+
+.ca-list-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ca-list-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ca-list-more {
+  color: var(--rosita-pink-dark);
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.ca-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.ca-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+.ca-list li .ca-side-name { flex: 1; }
+
+.ca-list li button {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* ---- "Armámelo vos": elegir cortes ---------------------------------------- */
+
+.ca-search {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.ca-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.ca-filters .prep-chip { flex-shrink: 0; }
+
+.ca-cuts {
+  height: 34vh;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.ca-empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 12px 0;
+}
+
+.ca-preview {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.ca-preview p { margin: 2px 0; }
+
+.ca-confirm-btn:disabled { opacity: 0.45; cursor: default; }
+
 /* ---- Paso 3: acompañamientos ---------------------------------------------- */
 
 .ca-sides {

@@ -1,8 +1,9 @@
 // Lógica de "Calcular asado" sin UI (docs/calcularAsado-guia.md, rediseno-embutidos-asado.md y
 // rediseno-filtro-cortes-asado.md). Port de js/components/catalog/calcularAsado.js y del filtro de app.js.
+import { asadoPortion, sellable } from "./advisor";
 import type { DraftLine } from "./orderParser";
 import { changeQty, createTicket, getActiveTicketId, getTicket, getTicketEntries, kgOf, renameTicket, setActiveTicketId } from "./cartStore";
-import type { Category, Product } from "./types";
+import type { Category, Product, Products } from "./types";
 
 export const TICKET_NAME = "Ticket Asado";
 /** Solo para traducir "personas sin cubrir" a kg en el contador. */
@@ -76,7 +77,26 @@ export function computeProgress(ticketId: string, personas: number): Progress {
   };
 }
 
-const MEAT = new Set(["vacuno", "cerdo", "pollo"]);
+export const MEAT_CATEGORIES = ["vacuno", "cerdo", "pollo"];
+const MEAT = new Set(MEAT_CATEGORIES);
+
+/**
+ * Reparte la gente en partes iguales entre los cortes elegidos. Cada corte entra al menos con su mínimo de
+ * venta, así que con muchos cortes puede alcanzar para más gente: `cubiertas` lo dice antes de agregar.
+ */
+export function planWithCuts(products: Products, names: string[], personas: number) {
+  let cubiertas = 0;
+  const lines = names.flatMap((name) => {
+    const item = MEAT_CATEGORIES.flatMap((c) => products[c]?.items ?? []).find((i) => i.name === name);
+    if (!item) return [];
+    const porPersona = item.indiceAsado ?? asadoPortion(item.cut);
+    const sale = sellable(products, name, (personas / names.length) * porPersona);
+    if (!sale) return [];
+    cubiertas += sale.kg / porPersona;
+    return [sale.line];
+  });
+  return { lines, cubiertas: Math.floor(cubiertas + 1e-9) };
+}
 
 /** Reemplaza la carne del Ticket Asado por la propuesta; los acompañamientos quedan. */
 export function fillMeat(ticketId: string, lines: DraftLine[]) {

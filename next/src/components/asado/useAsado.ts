@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fillMeat, startAsadoTicket } from "@/lib/asado";
-import { asadoPlan } from "@/lib/advisor";
 import { changeQty, getTicket, getTicketEntries, setActiveTicketId, useCart } from "@/lib/cartStore";
 import { openCart } from "@/lib/cartUi";
 import { dock } from "@/lib/orbeStore";
-import type { Choice } from "@/lib/orderParser";
+import type { Choice, DraftLine } from "@/lib/orderParser";
 import type { Products } from "@/lib/types";
 
 const ORBE_TEXT_WELCOME = "Sumá la carne que quieras. Abajo vas viendo para cuántos alcanza.";
@@ -28,6 +27,7 @@ export function useAsado(products: Products, goToCategory: (catKey: string) => v
   const [askingPeople, setAskingPeople] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [step, setStep] = useState<2 | 3>(2);
+  const [picking, setPicking] = useState(false);
   const [chip, setChip] = useState<AsadoChip>("asado");
 
   const active = session !== null;
@@ -63,6 +63,7 @@ export function useAsado(products: Products, goToCategory: (catKey: string) => v
   const exit = useCallback(() => {
     remember(null);
     setStep(2);
+    setPicking(false);
     dock();
   }, []);
 
@@ -86,11 +87,18 @@ export function useAsado(products: Products, goToCategory: (catKey: string) => v
     }
   }
 
-  /** "Armámelo vos": la carne sugerida para esa cantidad de gente. */
-  function suggest() {
+  /** "Armámelo vos": la carne repartida entre los cortes que eligió reemplaza a la anotada. */
+  function useCuts(lines: DraftLine[]) {
     if (!session) return;
-    const lines = asadoPlan(products, session.personas).proposal ?? [];
     fillMeat(session.ticketId, lines);
+    setPicking(false);
+  }
+
+  /** Saca una línea del asado desde la lista de la barra. */
+  function remove(key: string) {
+    if (!session) return;
+    const entry = getTicketEntries(session.ticketId).find((e) => e.key === key);
+    if (entry) changeQty(entry.category, entry.product, entry.mode, -entry.qty, entry.preparacion, session.ticketId);
   }
 
   const entryOf = (choice: Choice) =>
@@ -125,7 +133,11 @@ export function useAsado(products: Products, goToCategory: (catKey: string) => v
     closePeople: () => setAskingPeople(false),
     start,
     exit,
-    suggest,
+    picking,
+    openPicker: () => setPicking(true),
+    closePicker: () => setPicking(false),
+    useCuts,
+    remove,
     toSides: () => setStep(3),
     toMeat: () => setStep(2),
     isSideAdded: (choice: Choice) => entryOf(choice).length > 0,

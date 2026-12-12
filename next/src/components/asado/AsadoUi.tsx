@@ -3,12 +3,13 @@
 import { useRef, useState, type ReactNode } from "react";
 import { suggestExtras } from "@/lib/advisor";
 import { computeProgress } from "@/lib/asado";
-import { getTicket, getTicketTotal, useCart } from "@/lib/cartStore";
+import { getTicket, getTicketEntries, getTicketTotal, qtyLabel, useCart } from "@/lib/cartStore";
 import { useOrbeElevated } from "@/lib/orbeStore";
 import { getMode, money } from "@/lib/pricing";
 import { amountText } from "@/lib/saleRules";
 import type { Products } from "@/lib/types";
 import { useDialog } from "@/lib/useDialog";
+import { CutPicker } from "./CutPicker";
 import type { Asado, AsadoChip } from "./useAsado";
 
 const ORBE_TEXT_PEOPLE =
@@ -117,10 +118,12 @@ const asadoTotal = (ticketId: string) => (getTicket(ticketId) ? getTicketTotal(t
 /** Paso 2: barra fija abajo con lo que alcanza y cuánto va. No tapa los productos. */
 function MeatBar({ asado }: { asado: Asado }) {
   useCart();
+  const [open, setOpen] = useState(false);
   if (!asado.session) return null;
   const { ticketId, personas } = asado.session;
   const { cubiertas, pct } = computeProgress(ticketId, personas);
   const total = asadoTotal(ticketId);
+  const entries = getTicket(ticketId) ? getTicketEntries(ticketId) : [];
   return (
     <section className="ca-bar" aria-label="Armar el asado">
       <div className="ca-bar-inner">
@@ -149,11 +152,38 @@ function MeatBar({ asado }: { asado: Asado }) {
         <div className="ca-bar-rail">
           <div className="ca-bar-fill" style={{ width: `${pct}%` }} />
         </div>
+        {entries.length > 0 && (
+          <>
+            {/* Lo que va sumado se ve acá, sin tener que buscar las cards. */}
+            <button type="button" className="ca-list-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              <span className="ca-list-summary">
+                {open ? "Lo que llevás" : entries.map((e) => `${qtyLabel(e)} ${e.product.name}`).join(" · ")}
+              </span>
+              <span className="ca-list-more">{open ? "Ocultar" : `Ver (${entries.length})`}</span>
+            </button>
+            {open && (
+              <ul className="ca-list">
+                {entries.map((e) => (
+                  <li key={e.key}>
+                    <span className="ca-side-name">
+                      {e.product.name}
+                      <small>{qtyLabel(e)}</small>
+                    </span>
+                    <strong>{money(e.qty * e.unitPrice)}</strong>
+                    <button type="button" aria-label={`Quitar ${e.product.name}`} onClick={() => asado.remove(e.key)}>
+                      &times;
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
         <div className="ca-bar-actions">
           <button type="button" className="ca-bar-btn" onClick={asado.openPeople}>
             Atrás
           </button>
-          <button type="button" className="ca-bar-btn" onClick={asado.suggest}>
+          <button type="button" className="ca-bar-btn" onClick={asado.openPicker}>
             Armámelo vos
           </button>
           <button type="button" className="ca-bar-btn ca-bar-btn--primary" onClick={asado.toSides} disabled={total === 0}>
@@ -214,6 +244,19 @@ export function AsadoOverlays({ asado, products }: { asado: Asado; products: Pro
     <>
       {asado.step === 2 && <MeatBar asado={asado} />}
       {asado.step === 3 && <SidesSheet asado={asado} products={products} />}
+      {asado.picking && asado.session && (
+        <Sheet onClose={asado.closePicker} orbeText="Marcá los cortes que te gustan y yo calculo las cantidades.">
+          <CutPicker
+            products={products}
+            ticketId={asado.session.ticketId}
+            personas={asado.session.personas}
+            onConfirm={asado.useCuts}
+          />
+          <button type="button" className="ca-modal-cancel" onClick={asado.closePicker}>
+            Cancelar
+          </button>
+        </Sheet>
+      )}
       {asado.askingPeople && (
         <PeopleModal initial={asado.session?.personas ?? 8} onConfirm={asado.start} onClose={asado.closePeople} />
       )}

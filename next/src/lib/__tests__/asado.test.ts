@@ -79,6 +79,25 @@ describe("progreso", () => {
   });
 });
 
+describe("reparto entre los cortes elegidos", () => {
+  const short = (names: string[], personas: number) => {
+    const plan = ctx.asado.planWithCuts(products, names, personas);
+    return { lines: plan.lines.map((l) => `${l.item.name}|${l.qty}`), cubiertas: plan.cubiertas };
+  };
+
+  it("reparte la gente en partes iguales y respeta el mínimo de venta", () => {
+    expect(short(["Asado del Medio", "Vacío"], 8)).toEqual({ lines: ["Asado del Medio|4", "Vacío|3"], cubiertas: 10 });
+  });
+
+  it("un solo corte cubre justo a todos", () => {
+    expect(short(["Asado del Medio"], 8)).toEqual({ lines: ["Asado del Medio|8"], cubiertas: 8 });
+  });
+
+  it("sin cortes elegidos no propone nada", () => {
+    expect(short([], 8)).toEqual({ lines: [], cubiertas: 0 });
+  });
+});
+
 describe("armado de la carne", () => {
   it("reemplaza la carne y deja los acompañamientos", () => {
     const id = ctx.asado.startAsadoTicket();
