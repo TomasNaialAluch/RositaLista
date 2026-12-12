@@ -251,8 +251,18 @@ body.ca-active .rosa-fab { bottom: calc(var(--ca-bar-h, 164px) + 22px); }
 
 .ca-filters .prep-chip { flex-shrink: 0; }
 
-.ca-cuts {
-  height: 34vh;
+/* La lista ocupa lo que sobra: el total, el aviso y el botón quedan siempre a la vista. */
+.ca-modal:has(.ca-cuts) {
+  display: flex;
+  flex-direction: column;
+  height: 85vh;
+}
+
+.ca-modal:has(.ca-cuts) > * { flex-shrink: 0; }
+
+.ca-modal > .ca-cuts {
+  flex: 1 1 0;
+  min-height: 130px;
   overflow-y: auto;
   align-content: start;
 }
@@ -274,6 +284,37 @@ body.ca-active .rosa-fab { bottom: calc(var(--ca-bar-h, 164px) + 22px); }
 .ca-preview p { margin: 2px 0; }
 
 .ca-confirm-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Cuando sobra: el motivo y las opciones, sin tono de error. */
+.ca-excess {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--rosita-pink-light);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.ca-excess p { margin: 4px 0; }
+.ca-excess-title { font-weight: 700; color: var(--rosita-pink-dark); }
+.ca-excess-options { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ca-bar-excess {
+  margin: -2px 0 6px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.ca-bar-excess button {
+  border: none;
+  background: none;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--rosita-pink-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* ---- Paso 3: acompañamientos ---------------------------------------------- */
 

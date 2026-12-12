@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { suggestExtras } from "@/lib/advisor";
-import { AVISO_SOBRA, computeProgress, MEAT_CATEGORIES, sobra } from "@/lib/asado";
+import { computeProgress, MEAT_CATEGORIES, sobra } from "@/lib/asado";
 import { getTicket, getTicketEntries, getTicketTotal, kgOf, qtyLabel, useCart, type LineEntry } from "@/lib/cartStore";
 import { useOrbeElevated } from "@/lib/orbeStore";
 import { getMode, money } from "@/lib/pricing";
@@ -171,7 +171,14 @@ function MeatBar({ asado }: { asado: Asado }) {
             ~{kgText(meatKg)} de carne · {Math.round((meatKg / personas) * 100) * 10} g cada uno
           </p>
         )}
-        {sobra(cubiertas, personas) && <p className="ca-bar-kg">{AVISO_SOBRA}</p>}
+        {sobra(cubiertas, personas) && (
+          <p className="ca-bar-excess">
+            Alcanza para {cubiertas}: lo que sobre, a la heladera.{" "}
+            <button type="button" onClick={asado.openPicker}>
+              Ajustar cortes
+            </button>
+          </p>
+        )}
         <div className="ca-bar-rail">
           <div className="ca-bar-fill" style={{ width: `${pct}%` }} />
         </div>

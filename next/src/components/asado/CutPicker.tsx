@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import asadoOrder from "@/data/asadoOrder.json";
-import { AVISO_SOBRA, MEAT_CATEGORIES, planWithCuts, sobra } from "@/lib/asado";
+import { MEAT_CATEGORIES, planWithCuts, sacables, sobra } from "@/lib/asado";
 import { getTicket, getTicketEntries } from "@/lib/cartStore";
 import { getMode, getSaleModes, money, priceParts } from "@/lib/pricing";
 import { amountText } from "@/lib/saleRules";
@@ -55,8 +55,10 @@ export function CutPicker({
     );
 
   const plan = planWithCuts(products, selected, personas);
-  const kg = plan.lines.reduce((s, l) => s + (l.mode === "kilo" ? l.qty : l.qty * getMode(l.item, l.mode)!.pesoAproxKg!), 0);
-  const total = plan.lines.reduce((s, l) => s + l.qty * getMode(l.item, l.mode)!.unitPrice, 0);
+  const excess = plan.lines.length > 0 && sobra(plan.cubiertas, personas);
+  const removable = excess ? sacables(products, selected, personas) : [];
+  const kg = (Math.round(plan.kg * 10) / 10).toLocaleString("es-AR");
+  const amountOf = new Map(plan.lines.map((l) => [l.item.name, amountText(l)]));
   const toggle = (name: string) =>
     setSelected((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
 
@@ -98,7 +100,7 @@ export function CutPicker({
                   {[item.cut, priceParts(getSaleModes(item)[0]).headline, minimumText(item)].filter(Boolean).join(" · ")}
                 </small>
               </span>
-              <span className="ca-side-state">{selected.includes(item.name) ? "✓" : "Elegir"}</span>
+              <span className="ca-side-state">{amountOf.has(item.name) ? `✓ ${amountOf.get(item.name)}` : "Elegir"}</span>
             </button>
           </li>
         ))}
@@ -108,17 +110,39 @@ export function CutPicker({
         {plan.lines.length === 0 ? (
           <p>Marcá uno o más cortes y te calculo cuánto de cada uno.</p>
         ) : (
-          <>
-            <p>{plan.lines.map((l) => `${amountText(l)} de ${l.item.name}`).join(" · ")}</p>
-            <p>
-              <strong>{money(total)}</strong> · ~{(Math.round(kg * 10) / 10).toLocaleString("es-AR")} kg · alcanza para {plan.cubiertas}
-            </p>
-            {sobra(plan.cubiertas, personas) && <p>{AVISO_SOBRA}</p>}
-          </>
+          <p>
+            <strong>{money(plan.total)}</strong> · ~{kg} kg
+            {!excess && ` · alcanza para ${plan.cubiertas}`}
+          </p>
         )}
       </div>
+      {excess && (
+        <div className="ca-excess" role="status">
+          <p className="ca-excess-title">
+            Te va a sobrar: alcanza para {plan.cubiertas} y son {personas}
+          </p>
+          <p>
+            {selected.length === 1
+              ? `${selected[0]} tiene una compra mínima, y con eso ya sobra.`
+              : "Cada corte tiene una compra mínima o va entero, y al sumar varios se junta de más."}{" "}
+            Lo que sobre va a la heladera.
+          </p>
+          {removable.length > 0 && (
+            <>
+              <p>Para ajustar, sacá uno:</p>
+              <div className="ca-excess-options">
+                {removable.slice(0, 2).map((o) => (
+                  <button key={o.name} type="button" className="prep-chip" onClick={() => toggle(o.name)}>
+                    Sacar {o.name} (ahorrás {money(o.ahorro)})
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
       <button type="button" className="ca-confirm-btn" disabled={!plan.lines.length} onClick={() => onConfirm(plan.lines)}>
-        Usar esta carne
+        {excess ? "Llevar todo igual" : "Usar esta carne"}
       </button>
     </>
   );

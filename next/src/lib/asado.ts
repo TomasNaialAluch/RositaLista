@@ -1,6 +1,7 @@
 // Lógica de "Calcular asado" sin UI (docs/calcularAsado-guia.md, rediseno-embutidos-asado.md y
 // rediseno-filtro-cortes-asado.md). Port de js/components/catalog/calcularAsado.js y del filtro de app.js.
 import { asadoPortion, sellable } from "./advisor";
+import { getMode } from "./pricing";
 import type { DraftLine } from "./orderParser";
 import { changeQty, createTicket, getActiveTicketId, getTicket, getTicketEntries, kgOf, renameTicket, setActiveTicketId } from "./cartStore";
 import type { Category, Product, Products } from "./types";
@@ -79,7 +80,6 @@ export function computeProgress(ticketId: string, personas: number): Progress {
 
 /** Con piezas enteras y mínimos de venta suele ir de más: se avisa a partir de un quinto de sobra. */
 export const sobra = (cubiertas: number, personas: number) => cubiertas >= personas * 1.2;
-export const AVISO_SOBRA = "Puede que sobre un poco: te queda en la heladera para otro día.";
 
 export const MEAT_CATEGORIES = ["vacuno", "cerdo", "pollo"];
 const MEAT = new Set(MEAT_CATEGORIES);
@@ -99,7 +99,26 @@ export function planWithCuts(products: Products, names: string[], personas: numb
     cubiertas += sale.kg / porPersona;
     return [sale.line];
   });
-  return { lines, cubiertas: Math.floor(cubiertas + 1e-9) };
+  const total = lines.reduce((s, l) => s + l.qty * getMode(l.item, l.mode)!.unitPrice, 0);
+  const kg = lines.reduce((s, l) => s + (l.mode === "kilo" ? l.qty : l.qty * getMode(l.item, l.mode)!.pesoAproxKg!), 0);
+  return { lines, total, kg, cubiertas: Math.floor(cubiertas + 1e-9) };
+}
+
+/**
+ * Cuando sobra, qué cortes conviene sacar: solo los que, sin ellos, sigue alcanzando para todos y se paga
+ * menos. Primero el que más ahorra.
+ */
+export function sacables(products: Products, names: string[], personas: number) {
+  if (names.length < 2) return [];
+  const { total } = planWithCuts(products, names, personas);
+  return names
+    .map((name) => {
+      const sin = planWithCuts(products, names.filter((n) => n !== name), personas);
+      return { name, ahorro: total - sin.total, cubiertas: sin.cubiertas };
+    })
+    .filter((o) => o.ahorro > 0 && o.cubiertas >= personas)
+    .sort((a, b) => b.ahorro - a.ahorro)
+    .slice(0, 3);
 }
 
 /** Reemplaza la carne del Ticket Asado por la propuesta; los acompañamientos quedan. */

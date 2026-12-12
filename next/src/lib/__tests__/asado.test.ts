@@ -93,6 +93,20 @@ describe("reparto entre los cortes elegidos", () => {
     expect(short(["Asado del Medio"], 8)).toEqual({ lines: ["Asado del Medio|8"], cubiertas: 8 });
   });
 
+  it("cuando sobra, ofrece sacar solo cortes que ahorran y siguen alcanzando", () => {
+    const names = ["Colita de Cuadril", "Lomo Premium", "Matambre"];
+    const opciones = ctx.asado.sacables(products, names, 8);
+    expect(opciones[0].name).toBe("Lomo Premium");
+    for (const o of opciones) {
+      expect(o.ahorro).toBeGreaterThan(0);
+      expect(o.cubiertas).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("con un solo corte no hay qué sacar", () => {
+    expect(ctx.asado.sacables(products, ["Vacío"], 2)).toEqual([]);
+  });
+
   it("sin cortes elegidos no propone nada", () => {
     expect(short([], 8)).toEqual({ lines: [], cubiertas: 0 });
   });
