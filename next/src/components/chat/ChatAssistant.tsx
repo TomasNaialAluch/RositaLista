@@ -109,17 +109,23 @@ export function ChatAssistant({
     return () => document.body.classList.remove("chat-open");
   }, [open]);
 
-  // Siempre a la vista lo último que pasó. Si hay algo ofrecido, se muestra desde el comienzo del
-  // último mensaje (una receta no tiene que quedar cortada arriba).
+  // Al contestar, se muestra la respuesta desde su comienzo y no el final de la conversación, donde está
+  // el detalle del pedido. Mientras "escribe", se ve el final.
   useEffect(() => {
     const log = logRef.current;
     if (!log) return;
-    const last = log.querySelector<HTMLElement>(".chat-messages > :last-child");
-    log.scrollTop =
-      offer && last
-        ? log.scrollTop + last.getBoundingClientRect().top - log.getBoundingClientRect().top - 12
-        : log.scrollHeight;
-  }, [messages, draft, questions, offer, step, thinking]);
+    if (thinking) {
+      log.scrollTop = log.scrollHeight;
+      return;
+    }
+    const bubbles = [...log.querySelectorAll<HTMLElement>(".chat-messages > .chat-bubble")];
+    let first = bubbles.length - 1;
+    while (first > 0 && bubbles[first].matches(".chat-bubble--bot") && bubbles[first - 1].matches(".chat-bubble--bot")) first--;
+    let target: HTMLElement | null | undefined = bubbles[first];
+    // Si la respuesta es solo una pregunta con botones, se va a ella.
+    if (target?.matches(".chat-bubble--user") && questions.length) target = [...log.querySelectorAll<HTMLElement>(".chat-question")].pop();
+    if (target) log.scrollTop += target.getBoundingClientRect().top - log.getBoundingClientRect().top - 12;
+  }, [messages, questions, offer, step, thinking]);
 
   const msg = (from: Message["from"], text: string): Message => ({ id: nextId.current++, from, text });
   const say = (...added: Message[]) => setMessages((m) => [...m, ...added]);
@@ -636,9 +642,7 @@ export function ChatAssistant({
                   </div>
                 )}
 
-                {!wide && orderCard}
-
-                {!thinking && questions.map((q) => (
+                  {!thinking && questions.map((q) => (
                   <div key={q.id} className="chat-question">
                     <p className="chat-bubble chat-bubble--bot">{q.text}</p>
                     <div className="chat-choices">
@@ -650,6 +654,8 @@ export function ChatAssistant({
                     </div>
                   </div>
                 ))}
+
+              {!wide && orderCard}
 
                 {!thinking && draft.length > 0 && questions.length === 0 && !offer?.proposal && !change && !wantsMore && (
                   <div className="chat-question">
