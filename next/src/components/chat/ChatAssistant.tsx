@@ -665,7 +665,7 @@ export function ChatAssistant({
               </div>
 
               {assistantEnabled() && (
-                <p className="chat-privacy">Escribí solo tu pedido: no pongas datos personales. Los completás al final.</p>
+                <p className="chat-privacy">Escribí solo tu pedido: no pongas datos personales.<span className="chat-privacy-extra"> Los completás al final.</span></p>
               )}
               <form
                 className="chat-form"

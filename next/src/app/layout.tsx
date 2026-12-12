@@ -21,13 +21,20 @@ import "@/styles/components/chat/fab.css";
 import "@/styles/temas/temas.css";
 import "@/styles/temas/chat-rosa.css";
 import "@/styles/temas/desktop.css";
+import "@/styles/temas/movil.css";
 
 export const metadata: Metadata = {
   title: "Rosita Carnicería Premium - Lista de Precios",
   description: "Lista de precios de Rosita Carnicería Premium. Calculá cuánto vas a gastar y hacé tu pedido por WhatsApp.",
   icons: { icon: "/logo.png" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+// Con el teclado abierto la página se achica (Android), así el campo de escribir queda a la vista.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
