@@ -84,18 +84,12 @@ npm run dev
 
 Abrir http://localhost:3100 (sitio) y http://localhost:3100/admin (panel).
 
-## Limitaciones que encontramos
+## Limitaciones
 
-- **`/admin` no se conecta solo a los emuladores.** La conexión a los emuladores está en
-  `next/src/lib/account/firebaseBackend.ts`, pero el panel usa `sharedApp()` directo
-  (`next/src/app/admin/page.tsx` y `next/src/lib/catalog.ts`) sin pasar por ahí. Para las
-  capturas, el navegador de prueba desvió los pedidos de Auth al emulador. Sin ese desvío,
-  el login de `/admin` intenta ir al Firebase real.
 - **"Todavía no hay catálogo en la base".** El Firestore local arranca vacío, así que el
-  panel muestra los precios de `next/src/data/products.json`.
-- **"Guardar cambios" no se probó**, porque Firestore no queda conectado al panel por lo
-  mismo del primer punto.
-
-Un arreglo posible (no hecho en esta rama) es llamar a `connectAuthEmulator` y
-`connectFirestoreEmulator` también desde `sharedApp()` cuando
-`NEXT_PUBLIC_FIREBASE_EMULATOR=1`, así `/admin` funciona entero en local.
+  panel parte de los precios de `next/src/data/products.json`; hay que tocar *Guardar* para
+  cargarlos en el emulador.
+- Con `NEXT_PUBLIC_FIREBASE_EMULATOR=1`, `sharedApp()` conecta Auth y Firestore a los
+  emuladores, así que `/admin` (login y guardado) funciona entero en local sin tocar el
+  Firebase real. Esto reemplaza el desvío manual que se usó para las capturas, que muestran
+  la versión anterior del panel.
