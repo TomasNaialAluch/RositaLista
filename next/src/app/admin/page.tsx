@@ -6,11 +6,13 @@ import {
   type User,
   getAuth,
   onIdTokenChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
 import productsData from "@/data/products.json";
 import configData from "@/data/config.json";
+import { isAdminEmail } from "@/lib/adminAccess";
 import { sharedApp } from "@/lib/firebaseApp";
 import { saveCatalog, saveConfig, watchCatalog, watchConfig } from "@/lib/catalog";
 import { cleanCatalog, validateCatalog, validateConfig } from "@/lib/catalogAdmin";
@@ -18,9 +20,6 @@ import type { Config, Products } from "@/lib/types";
 import { CatalogEditor } from "./CatalogEditor";
 import { ConfigEditor } from "./ConfigEditor";
 
-// Firebase Auth necesita un correo; el admin entra con usuario y contraseña, no con su correo real.
-const ADMIN_USER = "tomasaluch";
-const ADMIN_EMAIL = "tomasaluch@admin.rosita-lista.local";
 
 const FILE_CATALOG = productsData.categories as unknown as Products;
 const FILE_CONFIG = configData as Config;
@@ -28,7 +27,7 @@ const snapshot = (v: unknown) => JSON.stringify(v);
 
 export default function AdminPage() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
@@ -42,7 +41,7 @@ export default function AdminPage() {
 
   useEffect(() => onIdTokenChanged(getAuth(sharedApp()), setUser), []);
 
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const isAdmin = isAdminEmail(user?.email);
 
   // Se carga una sola vez desde la base: si siguiera pisando, se perderían los cambios a medio editar.
   useEffect(() => {
@@ -95,20 +94,31 @@ export default function AdminPage() {
           onSubmit={async (e) => {
             e.preventDefault();
             setLoginError("");
-            if (username.trim().toLowerCase() !== ADMIN_USER) {
-              setLoginError("Usuario o contraseña incorrectos.");
-              return;
-            }
             try {
-              await signInWithEmailAndPassword(getAuth(sharedApp()), ADMIN_EMAIL, password);
+              await signInWithEmailAndPassword(getAuth(sharedApp()), email.trim(), password);
             } catch {
-              setLoginError("Usuario o contraseña incorrectos.");
+              setLoginError("Correo o contraseña incorrectos.");
             }
           }}
         >
-          <input placeholder="Usuario" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+          <input type="email" placeholder="Correo" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
           <input type="password" placeholder="Contraseña" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           <button type="submit">Entrar</button>
+          <button
+            type="button"
+            onClick={async () => {
+              setLoginError("");
+              if (!email.trim()) return setLoginError("Escribí tu correo arriba y volvé a tocar acá.");
+              try {
+                await sendPasswordResetEmail(getAuth(sharedApp()), email.trim());
+              } catch {
+                /* se responde igual para no revelar qué correos existen */
+              }
+              setLoginError("Si ese correo es el del admin, te llegó un mail para cambiar la contraseña.");
+            }}
+          >
+            Olvidé mi contraseña
+          </button>
           {loginError && <p className="admin-error">{loginError}</p>}
         </form>
       </main>
