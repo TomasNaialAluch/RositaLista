@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import asadoOrder from "@/data/asadoOrder.json";
 import { applyAsadoOrder, reorderForAsado } from "@/lib/asado";
 import { setupAccounts } from "@/lib/account/setup";
-import { watchCatalog } from "@/lib/catalog";
+import { watchCatalog, watchConfig } from "@/lib/catalog";
 import { useEstilo } from "@/lib/estilo";
 import { initCart } from "@/lib/cartStore";
 import { startPersisting } from "@/lib/persist";
@@ -29,8 +29,11 @@ import { ViewToggle, type View } from "./chrome/ViewToggle";
 const ASADO_ORDER: Record<string, string[]> = asadoOrder;
 
 /** Raíz de la página (equivalente a js/app.js). */
-export function Shell({ config, products: initialProducts }: { config: Config; products: Products }) {
+export function Shell({ config: initialConfig, products: initialProducts }: { config: Config; products: Products }) {
   // El carrito necesita la config (mínimo de venta, barrios) antes de que se agregue nada.
+  // Igual que los precios: arranca con el JSON y se actualiza si el admin cambió envíos o mínimo.
+  const [config, setConfig] = useState<Config>(initialConfig);
+  useEffect(() => watchConfig(setConfig), []);
   initCart(config);
 
   // Arranca con el JSON empaquetado (instantáneo) y lo reemplaza apenas llega Firestore, si hay precios ahí.
