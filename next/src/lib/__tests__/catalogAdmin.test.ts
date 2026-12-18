@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import products from "../../data/products.json";
 import config from "../../data/config.json";
+import { adminStatus } from "../adminAccess";
 import {
   adjustPrice,
   applyBulk,
@@ -107,5 +108,16 @@ describe("ajuste masivo de precios", () => {
   it("marca los precios que quedarían en cero o negativos", () => {
     const ch = previewBulk(cat, ["v:2"], { ...base, unit: "pesos", amount: -30000 });
     expect(invalidBulk(ch)).toHaveLength(1);
+  });
+});
+
+describe("acceso al panel", () => {
+  const ok = "tomasaluch.ar@gmail.com";
+  it("solo entra el admin con el correo verificado", () => {
+    expect(adminStatus({ email: ok, emailVerified: true })).toBe("admin");
+    expect(adminStatus({ email: " Tomasaluch.AR@gmail.com ", emailVerified: true })).toBe("admin");
+    expect(adminStatus({ email: ok, emailVerified: false })).toBe("sin-verificar");
+    expect(adminStatus({ email: "otro@gmail.com", emailVerified: true })).toBe("otra-cuenta");
+    expect(adminStatus(null)).toBe("sin-sesion");
   });
 });

@@ -3,16 +3,18 @@
 import "./admin.css";
 import { useEffect, useRef, useState } from "react";
 import {
+  GoogleAuthProvider,
   type User,
   getAuth,
   onIdTokenChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
 } from "firebase/auth";
 import productsData from "@/data/products.json";
 import configData from "@/data/config.json";
-import { isAdminEmail } from "@/lib/adminAccess";
+import { adminStatus } from "@/lib/adminAccess";
 import { sharedApp } from "@/lib/firebaseApp";
 import { saveCatalog, saveConfig, watchCatalog, watchConfig } from "@/lib/catalog";
 import { cleanCatalog, validateCatalog, validateConfig } from "@/lib/catalogAdmin";
@@ -41,7 +43,8 @@ export default function AdminPage() {
 
   useEffect(() => onIdTokenChanged(getAuth(sharedApp()), setUser), []);
 
-  const isAdmin = isAdminEmail(user?.email);
+  const access = adminStatus(user);
+  const isAdmin = access === "admin";
 
   // Se carga una sola vez desde la base: si siguiera pisando, se perderían los cambios a medio editar.
   useEffect(() => {
@@ -89,7 +92,30 @@ export default function AdminPage() {
     return (
       <main className="admin admin-login">
         <h1>Rosita — acceso admin</h1>
-        {user && <p>Esa cuenta no es la del admin.</p>}
+        {access === "otra-cuenta" && <p>Esa cuenta no es la del admin.</p>}
+        {access === "sin-verificar" && (
+          <p>Falta verificar el correo de esa cuenta. Entrá con Google, o usá “Olvidé mi contraseña” y abrí el link del mail.</p>
+        )}
+        <button
+          type="button"
+          className="admin-google"
+          onClick={async () => {
+            setLoginError("");
+            try {
+              await signInWithPopup(getAuth(sharedApp()), new GoogleAuthProvider());
+            } catch (err) {
+              const code = (err as { code?: string }).code;
+              if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+              setLoginError(
+                code === "auth/popup-blocked"
+                  ? "El navegador bloqueó la ventana de Google. Permitila y probá de nuevo."
+                  : "No se pudo entrar con Google. Probá de nuevo.",
+              );
+            }
+          }}
+        >
+          Ingresar con Google
+        </button>
         <form
           onSubmit={async (e) => {
             e.preventDefault();

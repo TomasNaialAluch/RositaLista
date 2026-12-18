@@ -47,3 +47,4 @@
 .admin-bulk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .admin-bulk-preview { font-size: 14px; margin-bottom: 10px; }
 .admin-bulk-preview ul { margin: 4px 0; padding-left: 18px; max-height: 180px; overflow: auto; }
+.admin-login .admin-google { max-width: 320px; margin-bottom: 12px; font-weight: 600; }
