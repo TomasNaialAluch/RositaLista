@@ -2,7 +2,6 @@
 import {
   FacebookAuthProvider,
   GoogleAuthProvider,
-  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   onIdTokenChanged,
@@ -12,7 +11,7 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { connectFirestoreEmulator, doc, getFirestore, onSnapshot, setDoc } from "firebase/firestore";
+import { doc, getFirestore, onSnapshot, setDoc } from "firebase/firestore";
 import { sharedApp } from "../firebaseApp";
 import { AccountError, type AccountBackend } from "./backend";
 
@@ -54,14 +53,11 @@ async function friendly(action: () => Promise<unknown>): Promise<void> {
 }
 
 export function createFirebaseBackend(config: FirebaseConfig): AccountBackend {
-  const { emulator, ...options } = config;
+  // El emulador (si está activo) ya lo conecta `sharedApp`; acá solo se ignora la bandera.
+  const { emulator: _emulator, ...options } = config;
   const app = sharedApp(options);
   const auth = getAuth(app);
   const db = getFirestore(app);
-  if (emulator) {
-    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-    connectFirestoreEmulator(db, "127.0.0.1", 8080);
-  }
   auth.languageCode = "es";
 
   return {

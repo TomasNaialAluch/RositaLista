@@ -50,6 +50,8 @@ Para probar con Firebase y Gemini:
 
 Con esa configuración se usa el proyecto real: las consultas gastan el cupo de Gemini y las cuentas se guardan de verdad.
 
+Para correr el panel admin (`/admin`) en local con los emuladores de Firebase, ver [docs/panel-admin-local](docs/panel-admin-local/README.md).
+
 ### 4. Publicar
 
 Desde la raíz del repo, con la cuenta de Google que tiene acceso al proyecto:
