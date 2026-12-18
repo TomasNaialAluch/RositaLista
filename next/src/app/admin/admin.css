@@ -40,3 +40,10 @@
 .admin-savebar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: #fff; border-top: 1px solid #ddd; font-size: 14px; }
 .admin-savebar ul { margin: 4px 0 0; padding-left: 18px; max-height: 90px; overflow: auto; color: #c0392b; }
 .admin .admin-save { background: #8c1c1c; color: #fff; border-color: #8c1c1c; white-space: nowrap; }
+.admin select { font: inherit; width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font-size: 16px; }
+.admin .admin-pick { width: 22px; height: 22px; align-self: center; margin: 0 6px; flex: none; }
+.admin-selectall { font-size: 13px !important; }
+.admin-bulk { position: sticky; top: 0; z-index: 5; max-height: 70vh; overflow: auto; border: 2px solid #8c1c1c; border-radius: 10px; background: #fff; padding: 12px; margin-bottom: 16px; }
+.admin-bulk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.admin-bulk-preview { font-size: 14px; margin-bottom: 10px; }
+.admin-bulk-preview ul { margin: 4px 0; padding-left: 18px; max-height: 180px; overflow: auto; }

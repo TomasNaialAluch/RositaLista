@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BLANK_ITEM, moveItem, slugCategoryKey } from "@/lib/catalogAdmin";
+import {
+  type BulkSpec,
+  BLANK_ITEM,
+  applyBulk,
+  invalidBulk,
+  moveItem,
+  previewBulk,
+  slugCategoryKey,
+} from "@/lib/catalogAdmin";
 import type { Product, Products } from "@/lib/types";
 
 type Patch = (fn: (next: Products) => void) => void;
@@ -12,9 +20,23 @@ export function CatalogEditor({ categories, patch }: { categories: Products; pat
   const [open, setOpen] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
   const [error, setError] = useState("");
+  // Cortes tildados para el ajuste masivo, como "categoria:posicion". Se vacía si cambia el orden o la cantidad.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = query.trim().toLowerCase();
 
   const total = useMemo(() => Object.values(categories).reduce((n, c) => n + c.items.length, 0), [categories]);
+
+  const toggle = (ids: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) (on ? next.add(id) : next.delete(id));
+      return next;
+    });
+  // Cualquier cambio de estructura corre las posiciones: mejor empezar la selección de nuevo.
+  const structural: Patch = (fn) => {
+    setSelected(new Set());
+    patch(fn);
+  };
 
   function addCategory() {
     const label = newCategory.trim();
@@ -39,6 +61,21 @@ export function CatalogEditor({ categories, patch }: { categories: Products; pat
         />
       </div>
 
+      {selected.size > 0 && (
+        <BulkPanel
+          categories={categories}
+          selected={selected}
+          onClear={() => setSelected(new Set())}
+          onApply={(spec) => {
+            patch((next) => {
+              const changes = previewBulk(next, selected, spec);
+              Object.assign(next, applyBulk(next, changes));
+            });
+            setSelected(new Set());
+          }}
+        />
+      )}
+
       {Object.entries(categories).map(([key, category]) => {
         const visible = category.items
           .map((item, index) => ({ item, index }))
@@ -57,13 +94,23 @@ export function CatalogEditor({ categories, patch }: { categories: Products; pat
                   })
                 }
               />
+              {visible.length > 0 && (
+                <label className="admin-check admin-selectall">
+                  <input
+                    type="checkbox"
+                    checked={visible.every(({ index }) => selected.has(`${key}:${index}`))}
+                    onChange={(e) => toggle(visible.map(({ index }) => `${key}:${index}`), e.target.checked)}
+                  />
+                  Elegir {q ? "los visibles" : "todos"}
+                </label>
+              )}
               <span className="admin-count">{category.items.length} cortes</span>
               {category.items.length === 0 && (
                 <button
                   className="admin-danger"
                   onClick={() => {
                     if (confirm(`¿Borrar la categoría ${category.label}?`))
-                      patch((next) => {
+                      structural((next) => {
                         delete next[key];
                       });
                   }}
@@ -80,6 +127,8 @@ export function CatalogEditor({ categories, patch }: { categories: Products; pat
                   key={id}
                   item={item}
                   expanded={open === id}
+                  checked={selected.has(id)}
+                  onCheck={(on) => toggle([id], on)}
                   onToggle={() => setOpen(open === id ? null : id)}
                   canUp={index > 0 && !q}
                   canDown={index < category.items.length - 1 && !q}
@@ -89,13 +138,13 @@ export function CatalogEditor({ categories, patch }: { categories: Products; pat
                     })
                   }
                   onMove={(d) =>
-                    patch((next) => {
+                    structural((next) => {
                       next[key].items = moveItem(next[key].items, index, d);
                     })
                   }
                   onRemove={() => {
                     if (confirm(`¿Borrar ${item.name || "este corte"} del catálogo?`))
-                      patch((next) => {
+                      structural((next) => {
                         next[key].items.splice(index, 1);
                       });
                   }}
@@ -107,7 +156,7 @@ export function CatalogEditor({ categories, patch }: { categories: Products; pat
               <button
                 className="admin-add"
                 onClick={() => {
-                  patch((next) => {
+                  structural((next) => {
                     next[key].items.push(structuredClone(BLANK_ITEM));
                   });
                   setOpen(`${key}:${category.items.length}`);
@@ -137,6 +186,8 @@ function num(v: string): number {
 function ItemCard(props: {
   item: Product;
   expanded: boolean;
+  checked: boolean;
+  onCheck: (on: boolean) => void;
   canUp: boolean;
   canDown: boolean;
   onToggle: () => void;
@@ -163,6 +214,13 @@ function ItemCard(props: {
   return (
     <article className={`admin-item${expanded ? " is-open" : ""}`}>
       <header className="admin-item-head">
+        <input
+          type="checkbox"
+          className="admin-pick"
+          aria-label={`Elegir ${item.name || "corte nuevo"}`}
+          checked={props.checked}
+          onChange={(e) => props.onCheck(e.target.checked)}
+        />
         <button className="admin-item-title" onClick={props.onToggle} aria-expanded={expanded}>
           <strong>{item.name || "Corte nuevo"}</strong>
           <span>
@@ -230,5 +288,107 @@ function ItemCard(props: {
         </div>
       )}
     </article>
+  );
+}
+
+const fmt = (n: number) => `$${n.toLocaleString("es-AR")}`;
+
+/** Sube o baja el precio de los cortes elegidos por pesos o por porcentaje, mostrando antes cómo queda. */
+function BulkPanel(props: {
+  categories: Products;
+  selected: Set<string>;
+  onClear: () => void;
+  onApply: (spec: BulkSpec) => void;
+}) {
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [unit, setUnit] = useState<BulkSpec["unit"]>("porcentaje");
+  const [value, setValue] = useState("");
+  const [target, setTarget] = useState<BulkSpec["target"]>("ambos");
+  const [roundTo, setRoundTo] = useState(100);
+
+  const n = Number(value.replace(",", "."));
+  const ready = value.trim() !== "" && Number.isFinite(n) && n > 0;
+  const spec: BulkSpec = { unit, amount: dir * (ready ? n : 0), target, roundTo };
+  const changes = useMemo(
+    () => (ready ? previewBulk(props.categories, props.selected, spec) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [props.categories, props.selected, ready, dir, unit, n, target, roundTo],
+  );
+  const invalid = invalidBulk(changes);
+
+  return (
+    <section className="admin-bulk" aria-label="Ajuste masivo de precios">
+      <div className="admin-bulk-head">
+        <strong>{props.selected.size} {props.selected.size === 1 ? "corte elegido" : "cortes elegidos"}</strong>
+        <button onClick={props.onClear}>Quitar selección</button>
+      </div>
+      <div className="admin-row">
+        <label>
+          Acción
+          <select value={dir} onChange={(e) => setDir(Number(e.target.value) as 1 | -1)}>
+            <option value={1}>Subir</option>
+            <option value={-1}>Bajar</option>
+          </select>
+        </label>
+        <label>
+          Cantidad
+          <input type="number" inputMode="decimal" min="0" placeholder={unit === "porcentaje" ? "ej: 10" : "ej: 1500"} value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+        <label>
+          En
+          <select value={unit} onChange={(e) => setUnit(e.target.value as BulkSpec["unit"])}>
+            <option value="porcentaje">% (porcentaje)</option>
+            <option value="pesos">$ (pesos por kg)</option>
+          </select>
+        </label>
+      </div>
+      <div className="admin-row">
+        <label>
+          Qué precio
+          <select value={target} onChange={(e) => setTarget(e.target.value as BulkSpec["target"])}>
+            <option value="ambos">Kilo y pieza</option>
+            <option value="kilo">Solo por kilo</option>
+            <option value="unidad">Solo por pieza</option>
+          </select>
+        </label>
+        <label>
+          Redondear a
+          <select value={roundTo} onChange={(e) => setRoundTo(Number(e.target.value))}>
+            <option value={0}>Sin redondeo</option>
+            <option value={50}>$50</option>
+            <option value={100}>$100</option>
+            <option value={500}>$500</option>
+          </select>
+        </label>
+      </div>
+
+      {ready && (
+        <div className="admin-bulk-preview">
+          {changes.length === 0 ? (
+            <p>Con ese ajuste no cambia ningún precio.</p>
+          ) : (
+            <>
+              <p>Así quedarían {changes.length} {changes.length === 1 ? "precio" : "precios"} (todavía no se guardó nada):</p>
+              <ul>
+                {changes.map((c) => (
+                  <li key={`${c.category}:${c.index}:${c.field}`} className={c.after > 0 ? "" : "admin-error"}>
+                    {c.name} ({c.field === "kilo" ? "kilo" : "pieza"}): {fmt(c.before)} → <strong>{fmt(c.after)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {invalid.length > 0 && <p className="admin-error">Hay precios que quedarían en cero o negativos. Bajá menos.</p>}
+        </div>
+      )}
+
+      <button
+        className="admin-save"
+        disabled={!ready || changes.length === 0 || invalid.length > 0}
+        onClick={() => props.onApply(spec)}
+      >
+        Aplicar a {props.selected.size} {props.selected.size === 1 ? "corte" : "cortes"}
+      </button>
+    </section>
   );
 }
