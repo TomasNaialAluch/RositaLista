@@ -87,3 +87,67 @@ export function cleanCatalog(categories: Products): Products {
   // Firestore rechaza valores `undefined`: el viaje por JSON los descarta.
   return JSON.parse(JSON.stringify(out)) as Products;
 }
+
+// ---- Ajuste masivo de precios -------------------------------------------------------------------
+
+export type PriceTarget = "kilo" | "unidad" | "ambos";
+
+export interface BulkSpec {
+  /** "pesos": suma o resta una cantidad fija por kg. "porcentaje": sube o baja un % del precio actual. */
+  unit: "pesos" | "porcentaje";
+  /** Positivo sube, negativo baja. */
+  amount: number;
+  target: PriceTarget;
+  /** Se redondea al múltiplo más cercano (0 = sin redondeo). */
+  roundTo: number;
+}
+
+export interface BulkChange {
+  category: string;
+  index: number;
+  name: string;
+  field: "kilo" | "unidad";
+  before: number;
+  after: number;
+}
+
+/** Precio nuevo según el ajuste, redondeado. No valida que sea mayor a 0: eso lo hace `previewBulk`. */
+export function adjustPrice(price: number, spec: Pick<BulkSpec, "unit" | "amount" | "roundTo">): number {
+  const raw = spec.unit === "porcentaje" ? price * (1 + spec.amount / 100) : price + spec.amount;
+  return spec.roundTo > 0 ? Math.round(raw / spec.roundTo) * spec.roundTo : Math.round(raw);
+}
+
+/** Cortes elegidos con su clave `categoria:posicion`. Devuelve cada precio que cambiaría. */
+export function previewBulk(categories: Products, selected: Iterable<string>, spec: BulkSpec): BulkChange[] {
+  const out: BulkChange[] = [];
+  for (const id of selected) {
+    const sep = id.lastIndexOf(":");
+    const category = id.slice(0, sep);
+    const index = Number(id.slice(sep + 1));
+    const item = categories[category]?.items[index];
+    if (!item) continue;
+    for (const field of ["kilo", "unidad"] as const) {
+      if (spec.target !== "ambos" && spec.target !== field) continue;
+      const venta = item.venta[field];
+      if (!venta) continue;
+      const after = adjustPrice(venta.precioPorKg, spec);
+      if (after !== venta.precioPorKg) out.push({ category, index, name: item.name, field, before: venta.precioPorKg, after });
+    }
+  }
+  return out;
+}
+
+/** Cambios que dejarían un precio en 0 o negativo: no se pueden aplicar. */
+export function invalidBulk(changes: BulkChange[]): BulkChange[] {
+  return changes.filter((c) => !(c.after > 0));
+}
+
+/** Aplica los cambios sobre una copia del catálogo. */
+export function applyBulk(categories: Products, changes: BulkChange[]): Products {
+  const next = structuredClone(categories);
+  for (const c of changes) {
+    const venta = next[c.category]?.items[c.index]?.venta[c.field];
+    if (venta) venta.precioPorKg = c.after;
+  }
+  return next;
+}
