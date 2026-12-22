@@ -119,3 +119,8 @@ export async function anularComprobante(c: Comprobante): Promise<void> {
     if (c.pedidoId) tx.update(doc(db, PEDIDOS, c.pedidoId), { estado: "nuevo", comprobanteId: null });
   });
 }
+
+/** Agrega o corrige el WhatsApp del cliente en un comprobante ya emitido (no cambia nada más). */
+export async function guardarTelefonoComprobante(id: string, telefono: string): Promise<void> {
+  await updateDoc(doc(getFirestore(sharedApp()), COMPROBANTES, id), { "cliente.telefono": telefono.trim() });
+}

@@ -84,3 +84,6 @@
   .fac-print, .fac-print * { visibility: visible; }
   .fac-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
 }
+.fac-wanum { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+.fac-wanum label { flex: 1 1 220px; margin: 0; }
+.admin .fac-wa { background: #1f8f4d; border-color: #1f8f4d; }

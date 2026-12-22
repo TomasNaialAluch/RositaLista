@@ -21,10 +21,12 @@ import {
   cambiarEstadoPedido,
   emitirComprobante,
   guardarPedido,
+  guardarTelefonoComprobante,
   watchComprobantes,
   watchPedidos,
 } from "@/lib/facturadorDb";
 import { money } from "@/lib/pricing";
+import { enlaceWhatsApp, numeroWhatsApp } from "@/lib/whatsappNumero";
 import type { Products } from "@/lib/types";
 
 type Vista = "pedidos" | "nuevo" | "comprobantes";
@@ -268,7 +270,7 @@ function ComprobanteEditor({
         <label>Nombre<input value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} /></label>
         <div className="admin-row">
           <label>CUIT / DNI (opcional)<input inputMode="numeric" value={cliente.documento} onChange={(e) => setCliente({ ...cliente, documento: e.target.value })} /></label>
-          <label>Teléfono (opcional)<input inputMode="tel" value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></label>
+          <label>WhatsApp del cliente (opcional)<input inputMode="tel" placeholder="11 5555-4444" value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></label>
         </div>
         <label>Dirección<input value={cliente.direccion} onChange={(e) => setCliente({ ...cliente, direccion: e.target.value })} /></label>
       </fieldset>
@@ -386,10 +388,38 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
       setGenerando(false);
     }
   }
+  const wa = numeroWhatsApp(c.cliente.telefono);
+  const [telefono, setTelefono] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  /**
+   * Manda la imagen al WhatsApp del cliente. wa.me abre el chat pero no puede adjuntar la imagen:
+   * en la compu se copia al portapapeles y se abre el chat para pegarla (Ctrl+V); en el celular se abre el menú de compartir.
+   */
+  async function enviarWhatsApp() {
+    if (!wa) return;
+    setError("");
+    setAviso("");
+    const celular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const saludo = `Hola ${c.cliente.nombre.split(" ")[0]}, te paso el comprobante ${c.numero} de Rosita. Total: ${money(c.total)}.`;
+    if (celular) return imagen(true);
+    // El chat se abre ya, dentro del toque, para que el navegador no lo bloquee.
+    window.open(enlaceWhatsApp(wa, saludo), "_blank", "noopener");
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": comprobanteComoPng(c) })]);
+      setAviso("Imagen copiada. En el chat de WhatsApp, pegala con Ctrl+V y enviá.");
+    } catch {
+      setAviso("No pude copiar la imagen: descargala con “Descargar imagen” y adjuntala en el chat.");
+    }
+  }
+
   return (
     <section className="fac">
       <div className="fac-noprint fac-actions">
         <button onClick={onClose}>Volver</button>
+        {wa && c.estado === "emitido" && (
+          <button className="admin-save fac-wa" onClick={enviarWhatsApp} disabled={generando}>Enviar por WhatsApp</button>
+        )}
         <button className="admin-save" onClick={() => window.print()}>Imprimir</button>
         <button onClick={() => imagen(false)} disabled={generando}>{generando ? "Armando…" : "Descargar imagen"}</button>
         <button onClick={() => imagen(true)} disabled={generando}>Compartir imagen</button>
@@ -410,6 +440,27 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
         )}
       </div>
       {error && <p className="admin-error">{error}</p>}
+      {aviso && <p className="fac-noprint fac-meta">{aviso}</p>}
+      {!wa && c.estado === "emitido" && (
+        <div className="fac-noprint fac-wanum">
+          <label>
+            {c.cliente.telefono ? "Ese número no parece de WhatsApp, corregilo" : "WhatsApp del cliente, para enviarle el comprobante"}
+            <input inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="11 5555-4444" />
+          </label>
+          <button
+            disabled={!numeroWhatsApp(telefono)}
+            onClick={async () => {
+              try {
+                await guardarTelefonoComprobante(c.id, telefono);
+              } catch {
+                setError("No se pudo guardar el número.");
+              }
+            }}
+          >
+            Guardar número
+          </button>
+        </div>
+      )}
       <article className="fac-print">
         <h2>Rosita · Carnicería Premium</h2>
         <p className="fac-meta">Comprobante interno N° {c.numero} · {fecha(c.fecha)} {c.estado === "anulado" && <strong className="admin-error">ANULADO</strong>}</p>
