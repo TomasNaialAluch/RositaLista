@@ -87,3 +87,5 @@
 .fac-wanum { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
 .fac-wanum label { flex: 1 1 220px; margin: 0; }
 .admin .fac-wa { background: #1f8f4d; border-color: #1f8f4d; }
+.admin .fac-buscar { margin-bottom: 12px; }
+.fac-contador { text-align: center; }
