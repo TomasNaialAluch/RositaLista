@@ -48,3 +48,39 @@
 .admin-bulk-preview { font-size: 14px; margin-bottom: 10px; }
 .admin-bulk-preview ul { margin: 4px 0; padding-left: 18px; max-height: 180px; overflow: auto; }
 .admin-login .admin-google { max-width: 320px; margin-bottom: 12px; font-weight: 600; }
+
+/* Facturador */
+.fac-tabs { margin-top: 0; }
+.fac-filtros { display: flex; gap: 8px; margin-bottom: 12px; }
+.fac-filtros button[aria-pressed="true"] { background: #8c1c1c; color: #fff; border-color: #8c1c1c; }
+.fac-card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; }
+.fac-card.fac-facturado, .fac-card.fac-descartado { opacity: 0.7; }
+.fac-card header { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.fac-card ul { margin: 6px 0; padding-left: 18px; }
+.fac-chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #f3e3e3; color: #8c1c1c; white-space: nowrap; }
+.fac-meta { font-size: 13px; color: #555; margin: 4px 0; }
+.fac-vacio { color: #555; }
+.fac-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.fac-empty { text-align: center; padding: 24px 0; }
+.fac-lista { list-style: none; padding: 0; margin: 0; }
+.fac-lista button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; margin-bottom: 6px; }
+.fac-lista .fac-anulado { text-decoration: line-through; color: #777; }
+.fac-editor fieldset { border: 1px solid #e3e3e3; border-radius: 10px; margin: 0 0 14px; padding: 8px 12px 4px; }
+.fac-linea { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; border-bottom: 1px solid #eee; margin-bottom: 8px; }
+.fac-linea .fac-desc { grid-column: 1 / -1; }
+.fac-importe { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; }
+.fac-sugeridos { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.fac-sugeridos button { width: 100%; text-align: left; }
+.fac-link { border: 0 !important; background: none !important; padding: 0 !important; color: #8c1c1c; text-decoration: underline; }
+.fac-total { font-size: 18px; text-align: right; }
+.admin textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; font-size: 16px; }
+.fac-print { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-top: 12px; }
+.fac-print table { width: 100%; border-collapse: collapse; }
+.fac-print th, .fac-print td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eee; }
+.fac-print tfoot td { font-weight: 700; border-top: 2px solid #222; }
+@media (min-width: 640px) { .fac-linea { grid-template-columns: 2fr 1fr 1fr auto; align-items: start; } .fac-linea .fac-desc { grid-column: auto; } .fac-importe { grid-column: auto; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 18px; } }
+@media print {
+  body * { visibility: hidden; }
+  .fac-print, .fac-print * { visibility: visible; }
+  .fac-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+}

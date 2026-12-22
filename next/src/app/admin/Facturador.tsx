@@ -1,0 +1,406 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  type Comprobante,
+  type Linea,
+  type PedidoRecibido,
+  armarComprobante,
+  importe,
+  lineaDesdeProducto,
+  lineaLibre,
+  lineasDesdePedido,
+  parseKg,
+  pedidoDesdeTexto,
+  totales,
+  validarComprobante,
+} from "@/lib/facturador";
+import {
+  anularComprobante,
+  cambiarEstadoPedido,
+  emitirComprobante,
+  guardarPedido,
+  watchComprobantes,
+  watchPedidos,
+} from "@/lib/facturadorDb";
+import { money } from "@/lib/pricing";
+import type { Products } from "@/lib/types";
+
+type Vista = "pedidos" | "nuevo" | "comprobantes";
+const fechaHora = (t: number) =>
+  new Date(t).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const fecha = (t: number) => new Date(t).toLocaleDateString("es-AR");
+const kgText = (n: number) => `${n.toLocaleString("es-AR", { maximumFractionDigits: 3 })} kg`;
+
+/** Facturador interno: pedidos recibidos -> kilos reales -> comprobante, o un comprobante nuevo desde cero. */
+export function Facturador({ catalog }: { catalog: Products }) {
+  const [vista, setVista] = useState<Vista>("pedidos");
+  const [pedidos, setPedidos] = useState<PedidoRecibido[] | null>(null);
+  const [comprobantes, setComprobantes] = useState<Comprobante[] | null>(null);
+  const [error, setError] = useState("");
+  const [editando, setEditando] = useState<{ pedido: PedidoRecibido | null } | null>(null);
+  const [viendo, setViendo] = useState<Comprobante | null>(null);
+
+  useEffect(() => {
+    const fail = () => setError("No se pudieron leer los datos. Revisá la conexión y que las reglas de Firestore estén publicadas.");
+    const a = watchPedidos(setPedidos, fail);
+    const b = watchComprobantes(setComprobantes, fail);
+    return () => {
+      a();
+      b();
+    };
+  }, []);
+
+  // El comprobante que se está mirando se mantiene al día (por ejemplo, cuando se anula).
+  const viendoVivo = viendo ? (comprobantes?.find((c) => c.id === viendo.id) ?? viendo) : null;
+
+  if (viendoVivo) return <ComprobanteVista c={viendoVivo} onClose={() => setViendo(null)} />;
+  if (editando)
+    return (
+      <ComprobanteEditor
+        key={editando.pedido?.id ?? "nuevo"}
+        pedido={editando.pedido}
+        catalog={catalog}
+        onCancel={() => setEditando(null)}
+        onEmitido={(c) => {
+          setEditando(null);
+          setVista("comprobantes");
+          setViendo(c);
+        }}
+      />
+    );
+
+  const pendientes = (pedidos ?? []).filter((p) => p.estado === "nuevo").length;
+
+  return (
+    <section className="fac">
+      <nav className="admin-tabs fac-tabs" role="tablist" aria-label="Facturador">
+        <button role="tab" aria-selected={vista === "pedidos"} onClick={() => setVista("pedidos")}>
+          Pedidos{pendientes ? ` (${pendientes})` : ""}
+        </button>
+        <button role="tab" aria-selected={vista === "comprobantes"} onClick={() => setVista("comprobantes")}>Comprobantes</button>
+        <button role="tab" aria-selected={vista === "nuevo"} onClick={() => setVista("nuevo")}>Nuevo</button>
+      </nav>
+      {error && <p className="admin-error">{error}</p>}
+
+      {vista === "pedidos" && (
+        <Pedidos pedidos={pedidos} onAbrir={(p) => setEditando({ pedido: p })} onError={setError} catalog={catalog} />
+      )}
+      {vista === "comprobantes" && <Comprobantes lista={comprobantes} onVer={setViendo} />}
+      {vista === "nuevo" && (
+        <div className="fac-empty">
+          <p>Armá un comprobante desde cero: elegís los cortes de la lista de precios y cargás los kilos.</p>
+          <button className="admin-save" onClick={() => setEditando({ pedido: null })}>Crear comprobante nuevo</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Pedidos({
+  pedidos,
+  onAbrir,
+  onError,
+  catalog,
+}: {
+  pedidos: PedidoRecibido[] | null;
+  onAbrir: (p: PedidoRecibido) => void;
+  onError: (m: string) => void;
+  catalog: Products;
+}) {
+  const [filtro, setFiltro] = useState<"pendientes" | "todos">("pendientes");
+  const [pegado, setPegado] = useState("");
+  const [aviso, setAviso] = useState("");
+  const lista = (pedidos ?? []).filter((p) => filtro === "todos" || p.estado === "nuevo");
+
+  async function importar() {
+    const { pedido, sinEntender } = pedidoDesdeTexto(pegado, catalog, Date.now());
+    if (!pedido.items.length) {
+      setAviso("No encontré ningún corte en ese texto. Revisá que sea el mensaje del pedido.");
+      return;
+    }
+    try {
+      await guardarPedido(pedido);
+      setPegado("");
+      setAviso(sinEntender.length ? `Quedó guardado. No entendí: ${sinEntender.join(" · ")}. Agregalo a mano al facturar.` : "Pedido guardado.");
+      onAbrir(pedido);
+    } catch {
+      onError("No se pudo guardar el pedido pegado.");
+    }
+  }
+
+  async function estado(p: PedidoRecibido, e: PedidoRecibido["estado"]) {
+    try {
+      await cambiarEstadoPedido(p.id, e);
+    } catch {
+      onError("No se pudo cambiar el estado del pedido.");
+    }
+  }
+
+  return (
+    <>
+      <div className="fac-filtros">
+        <button aria-pressed={filtro === "pendientes"} onClick={() => setFiltro("pendientes")}>Por facturar</button>
+        <button aria-pressed={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</button>
+      </div>
+      {pedidos === null && <p>Cargando pedidos…</p>}
+      {pedidos && !lista.length && <p className="fac-vacio">No hay pedidos {filtro === "pendientes" ? "por facturar" : "todavía"}.</p>}
+      {lista.map((p) => (
+        <article key={p.id} className={`fac-card fac-${p.estado}`}>
+          <header>
+            <strong>{p.cliente.nombre || "Sin nombre"}</strong>
+            <span className="fac-chip">{p.estado === "nuevo" ? "Por facturar" : p.estado === "facturado" ? "Facturado" : "Descartado"}</span>
+          </header>
+          <p className="fac-meta">
+            {fechaHora(p.createdAt)} · {p.origen === "whatsapp" ? "pegado de WhatsApp" : "desde la tienda"}
+            {p.cliente.direccion ? ` · ${p.cliente.direccion}` : ""}
+          </p>
+          <ul>
+            {p.items.map((i, n) => (
+              <li key={n}>
+                {i.name}
+                {i.preparacion !== "Sin manipular" ? ` · ${i.preparacion}` : ""} — {i.mode === "unidad" ? `${i.qty} u.` : `${i.qty} kg`}
+              </li>
+            ))}
+          </ul>
+          <p className="fac-meta">Total estimado {money(p.total)} (con los kilos pedidos)</p>
+          <div className="fac-actions">
+            {p.estado !== "facturado" && <button className="admin-save" onClick={() => onAbrir(p)}>Cargar kilos y facturar</button>}
+            {p.estado === "nuevo" && <button onClick={() => estado(p, "descartado")}>Descartar</button>}
+            {p.estado === "descartado" && <button onClick={() => estado(p, "nuevo")}>Recuperar</button>}
+          </div>
+        </article>
+      ))}
+      <details className="admin-tools">
+        <summary>Pegar un pedido de WhatsApp</summary>
+        <label>
+          Mensaje del pedido
+          <textarea rows={6} value={pegado} onChange={(e) => setPegado(e.target.value)} placeholder={"• Vacío — 2 kg\n• Chorizo — 1 kg\nNombre: Ana\nDirección: Calle 123"} />
+        </label>
+        <button onClick={importar} disabled={!pegado.trim()}>Guardar y abrir</button>
+        {aviso && <p className="fac-meta">{aviso}</p>}
+      </details>
+    </>
+  );
+}
+
+function Comprobantes({ lista, onVer }: { lista: Comprobante[] | null; onVer: (c: Comprobante) => void }) {
+  if (lista === null) return <p>Cargando comprobantes…</p>;
+  if (!lista.length) return <p className="fac-vacio">Todavía no hay comprobantes.</p>;
+  return (
+    <ul className="fac-lista">
+      {lista.map((c) => (
+        <li key={c.id}>
+          <button onClick={() => onVer(c)} className={c.estado === "anulado" ? "fac-anulado" : ""}>
+            <span><strong>{c.numero}</strong> · {fecha(c.fecha)}</span>
+            <span>{c.cliente.nombre}</span>
+            <span>{c.estado === "anulado" ? "Anulado" : money(c.total)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ComprobanteEditor({
+  pedido,
+  catalog,
+  onCancel,
+  onEmitido,
+}: {
+  pedido: PedidoRecibido | null;
+  catalog: Products;
+  onCancel: () => void;
+  onEmitido: (c: Comprobante) => void;
+}) {
+  const [cliente, setCliente] = useState({
+    nombre: pedido?.cliente.nombre ?? "",
+    documento: "",
+    direccion: pedido ? `${pedido.cliente.direccion}${pedido.cliente.timbre ? ` (Timbre: ${pedido.cliente.timbre})` : ""}` : "",
+    telefono: "",
+  });
+  const [lineas, setLineas] = useState<Linea[]>(() => (pedido ? lineasDesdePedido(pedido, catalog) : []));
+  const [envioTexto, setEnvioTexto] = useState(pedido?.envio?.texto ?? "");
+  const [envioCosto, setEnvioCosto] = useState(String(pedido?.envio?.costo ?? 0));
+  const [nota, setNota] = useState("");
+  const [busca, setBusca] = useState("");
+  const [errores, setErrores] = useState<string[]>([]);
+  const [guardando, setGuardando] = useState(false);
+
+  const costoEnvio = Number(envioCosto) || 0;
+  const { subtotal, total } = totales(lineas, costoEnvio);
+
+  const cortes = useMemo(
+    () => Object.entries(catalog).flatMap(([catKey, cat]) => cat.items.map((item) => ({ catKey, item, label: cat.label }))),
+    [catalog],
+  );
+  const q = busca.trim().toLowerCase();
+  const sugeridos = q ? cortes.filter((c) => c.item.name.toLowerCase().includes(q)).slice(0, 8) : [];
+
+  const setLinea = (id: string, patch: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+
+  async function emitir() {
+    const errs = validarComprobante(cliente, lineas, costoEnvio);
+    setErrores(errs);
+    if (errs.length) return;
+    setGuardando(true);
+    try {
+      const envio = envioTexto.trim() || costoEnvio ? { texto: envioTexto.trim() || "Envío", costo: costoEnvio } : null;
+      const c = await emitirComprobante((base) => armarComprobante({ ...base, pedidoId: pedido?.id }, cliente, lineas, envio, nota), pedido?.id);
+      onEmitido(c);
+    } catch {
+      setErrores(["No se pudo guardar el comprobante. Revisá la conexión y probá de nuevo."]);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <section className="fac fac-editor">
+      <header className="admin-header">
+        <h2>{pedido ? "Cargar kilos y facturar" : "Comprobante nuevo"}</h2>
+        <button onClick={onCancel}>Volver</button>
+      </header>
+
+      <fieldset>
+        <legend>Cliente</legend>
+        <label>Nombre<input value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} /></label>
+        <div className="admin-row">
+          <label>CUIT / DNI (opcional)<input inputMode="numeric" value={cliente.documento} onChange={(e) => setCliente({ ...cliente, documento: e.target.value })} /></label>
+          <label>Teléfono (opcional)<input inputMode="tel" value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></label>
+        </div>
+        <label>Dirección<input value={cliente.direccion} onChange={(e) => setCliente({ ...cliente, direccion: e.target.value })} /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Productos</legend>
+        {!lineas.length && <p className="fac-vacio">Buscá un corte abajo para agregarlo.</p>}
+        {lineas.map((l) => {
+          const editado = l.precioPagina !== null && l.precioPagina !== l.precioPorKg;
+          return (
+            <div key={l.id} className="fac-linea">
+              <label className="fac-desc">
+                Producto
+                <input value={l.descripcion} onChange={(e) => setLinea(l.id, { descripcion: e.target.value })} />
+                {l.pedido && <small>Pidió: {l.pedido}</small>}
+              </label>
+              <label>
+                Kg reales
+                <input inputMode="decimal" value={l.kg} onChange={(e) => setLinea(l.id, { kg: e.target.value })} placeholder="0,0" />
+              </label>
+              <label>
+                Precio por kg
+                <input
+                  inputMode="numeric"
+                  value={l.precioPorKg || ""}
+                  onChange={(e) => setLinea(l.id, { precioPorKg: Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0) })}
+                />
+                {editado && (
+                  <small>
+                    Editado (página: {money(l.precioPagina!)}){" "}
+                    <button type="button" className="fac-link" onClick={() => setLinea(l.id, { precioPorKg: l.precioPagina! })}>volver</button>
+                  </small>
+                )}
+              </label>
+              <div className="fac-importe">
+                <span>{money(importe(parseKg(l.kg), l.precioPorKg))}</span>
+                <button type="button" className="admin-danger" onClick={() => setLineas((ls) => ls.filter((x) => x.id !== l.id))} aria-label={`Quitar ${l.descripcion || "línea"}`}>Quitar</button>
+              </div>
+            </div>
+          );
+        })}
+        <label>
+          Agregar un corte de la lista de precios
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: vacío, chorizo…" />
+        </label>
+        {sugeridos.length > 0 && (
+          <ul className="fac-sugeridos">
+            {sugeridos.map(({ catKey, item, label }) => (
+              <li key={`${catKey}|${item.name}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nueva = lineaDesdeProducto(item, catKey, catalog);
+                    if (nueva) setLineas((ls) => [...ls, nueva]);
+                    setBusca("");
+                  }}
+                >
+                  {item.name} <small>{label}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="button" className="admin-add" onClick={() => setLineas((ls) => [...ls, lineaLibre()])}>+ Agregar línea libre</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Envío y nota</legend>
+        <div className="admin-row">
+          <label>Concepto del envío<input value={envioTexto} onChange={(e) => setEnvioTexto(e.target.value)} placeholder="Envío (barrio)" /></label>
+          <label>Costo<input inputMode="numeric" value={envioCosto} onChange={(e) => setEnvioCosto(e.target.value.replace(/\D/g, ""))} /></label>
+        </div>
+        <label>Nota (opcional)<input value={nota} onChange={(e) => setNota(e.target.value)} /></label>
+      </fieldset>
+
+      <p className="fac-total">Subtotal {money(subtotal)} · <strong>Total {money(total)}</strong></p>
+      {errores.length > 0 && (
+        <ul className="admin-error">{errores.map((e) => <li key={e}>{e}</li>)}</ul>
+      )}
+      <div className="fac-actions">
+        <button className="admin-save" onClick={emitir} disabled={guardando}>{guardando ? "Guardando…" : "Generar comprobante"}</button>
+        <button onClick={onCancel}>Cancelar</button>
+      </div>
+    </section>
+  );
+}
+
+function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void }) {
+  const [error, setError] = useState("");
+  return (
+    <section className="fac">
+      <div className="fac-noprint fac-actions">
+        <button onClick={onClose}>Volver</button>
+        <button className="admin-save" onClick={() => window.print()}>Imprimir</button>
+        {c.estado === "emitido" && (
+          <button
+            className="admin-danger"
+            onClick={async () => {
+              if (!confirm(`¿Anular el comprobante ${c.numero}? El número queda registrado y el pedido vuelve a estar por facturar.`)) return;
+              try {
+                await anularComprobante(c);
+              } catch {
+                setError("No se pudo anular. Probá de nuevo.");
+              }
+            }}
+          >
+            Anular
+          </button>
+        )}
+      </div>
+      {error && <p className="admin-error">{error}</p>}
+      <article className="fac-print">
+        <h2>Rosita · Carnicería Premium</h2>
+        <p className="fac-meta">Comprobante interno N° {c.numero} · {fecha(c.fecha)} {c.estado === "anulado" && <strong className="admin-error">ANULADO</strong>}</p>
+        <p>
+          <strong>{c.cliente.nombre}</strong>
+          {c.cliente.documento && <> · {c.cliente.documento}</>}
+          {c.cliente.direccion && <><br />{c.cliente.direccion}</>}
+          {c.cliente.telefono && <><br />Tel. {c.cliente.telefono}</>}
+        </p>
+        <table>
+          <thead><tr><th>Producto</th><th>Kg</th><th>Precio/kg</th><th>Importe</th></tr></thead>
+          <tbody>
+            {c.lineas.map((l, i) => (
+              <tr key={i}><td>{l.descripcion}</td><td>{kgText(l.kg)}</td><td>{money(l.precioPorKg)}</td><td>{money(l.importe)}</td></tr>
+            ))}
+            {c.envio && <tr><td colSpan={3}>{c.envio.texto || "Envío"}</td><td>{c.envio.costo ? money(c.envio.costo) : "Gratis"}</td></tr>}
+          </tbody>
+          <tfoot><tr><td colSpan={3}>Total</td><td>{money(c.total)}</td></tr></tfoot>
+        </table>
+        {c.nota && <p>{c.nota}</p>}
+        <p className="fac-meta">Documento interno, sin validez fiscal.</p>
+      </article>
+    </section>
+  );
+}

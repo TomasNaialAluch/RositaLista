@@ -31,6 +31,7 @@ import { setLifted, useOrbeElevated } from "@/lib/orbeStore";
 import { money } from "@/lib/pricing";
 import { useDialog } from "@/lib/useDialog";
 import { useSwipeToClose } from "@/lib/useSwipeToClose";
+import { enviarPedidoRecibido } from "@/lib/facturadorDb";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { BarrioModal } from "./BarrioModal";
 import { SplitModal } from "./SplitModal";
@@ -115,6 +116,8 @@ export function Cart() {
     }
     // Con cuenta, el pedido queda en el historial para repetirlo.
     updateData((d) => addOrder(d, getAllEntries().map(toSavedItem), getGrandTotal(), Date.now()));
+    // Copia para el panel admin (el facturador). Si falla, el cliente igual manda su WhatsApp.
+    enviarPedidoRecibido(customer);
   }
 
   return (

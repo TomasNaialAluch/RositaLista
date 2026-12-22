@@ -78,6 +78,7 @@ emulador `firebase`).
 | Recetas y árbol de consultas | `next/src/data/recetario.json` y `next/src/data/arbol.json` |
 | Topes de uso de la IA | `next/src/data/limitesChat.json` |
 | Lógica y tests | `next/src/lib/` |
+| Facturador (pestaña "Facturador" de `/admin`) | `next/src/app/admin/Facturador.tsx`, `next/src/lib/facturador.ts`, `next/src/lib/facturadorDb.ts` |
 | Pantallas y estilos | `next/src/components/` y `next/src/styles/` |
 
 El detalle técnico está en [`next/README.md`](next/README.md). Los precios están duplicados: `data/` es de la
@@ -276,3 +277,14 @@ No requiere build ni dependencias: es HTML/CSS/JS puro, así que funciona tal cu
 
 - Los precios son por kilogramo; el total del pedido es **estimado**, ya que el peso final de cada pieza puede variar (aclarado también dentro del carrito).
 - El número de WhatsApp está en `data/products.json` (`whatsappNumber`) y en el footer de `index.html` — actualizarlo en ambos lugares si cambia.
+
+### 6. Facturador del admin
+
+Pestaña **Facturador** de `/admin`: lista los pedidos que llegan de la tienda, deja cargar los kilos reales de cada
+corte, parte de los precios de la página (editables por línea sin tocar el catálogo) y genera un comprobante interno
+numerado, imprimible y anulable. También se puede crear uno desde cero o pegar un pedido de WhatsApp.
+
+- La tienda guarda una copia del pedido en `rositaPedidos` cuando el cliente toca "Enviar por WhatsApp".
+- Los comprobantes van a `rositaComprobantes` y el contador a `rositaContadores` (solo admin).
+- **Antes de usarlo en producción hay que publicar las reglas nuevas**: `firebase deploy --only firestore:rules`.
+  Sin ellas, la tienda no guarda los pedidos (el WhatsApp sale igual) y el panel no puede leerlos.
