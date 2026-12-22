@@ -316,6 +316,18 @@ function ComprobanteEditor({
           Agregar un corte de la lista de precios
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: vacío, chorizo…" />
         </label>
+        {q && !sugeridos.length && (
+          <button
+            type="button"
+            className="admin-add"
+            onClick={() => {
+              setLineas((ls) => [...ls, { ...lineaLibre(), descripcion: busca.trim() }]);
+              setBusca("");
+            }}
+          >
+            No está en la lista: agregar “{busca.trim()}” como producto libre
+          </button>
+        )}
         {sugeridos.length > 0 && (
           <ul className="fac-sugeridos">
             {sugeridos.map(({ catKey, item, label }) => (
