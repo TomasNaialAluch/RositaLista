@@ -218,7 +218,7 @@ export function filtrarComprobantes(lista: Comprobante[], texto: string): Compro
   if (!q) return lista;
   return lista.filter((c) => {
     const dia = new Date(c.fecha).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
-    const pegado = sinTildes(`${c.numero} ${c.cliente.nombre} ${c.cliente.documento} ${c.cliente.telefono} ${dia} ${c.total} ${c.estado === "anulado" ? "anulado" : ""}`);
+    const pegado = sinTildes(`${c.numero} ${c.cliente.nombre} ${c.cliente.documento} ${c.cliente.telefono} ${dia} ${c.total} ${c.estado === "anulado" ? "anulado" : ""}`).replace(/-/g, "/");
     return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
   });
 }
@@ -229,7 +229,7 @@ export function filtrarPedidos(lista: PedidoRecibido[], texto: string): PedidoRe
   if (!q) return lista;
   return lista.filter((p) => {
     const dia = new Date(p.createdAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
-    const pegado = sinTildes(`${p.cliente.nombre} ${p.cliente.direccion} ${dia} ${p.items.map((i) => i.name).join(" ")}`);
+    const pegado = sinTildes(`${p.cliente.nombre} ${p.cliente.direccion} ${dia} ${p.items.map((i) => i.name).join(" ")}`).replace(/-/g, "/");
     return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
   });
 }

@@ -154,7 +154,7 @@ function Pedidos({
         type="search"
         className="fac-buscar"
         aria-label="Buscar pedidos"
-        placeholder="Buscar por cliente, dirección, corte o fecha"
+        placeholder="Buscar: cliente, corte o fecha"
         value={buscar}
         onChange={(e) => { setBuscar(e.target.value); setCuantos(TANDA); }}
       />
@@ -186,7 +186,12 @@ function Pedidos({
           </div>
         </article>
       ))}
-      {pedidos && filtrados.length > 0 && <p className="fac-meta fac-contador">Mostrando {lista.length} de {filtrados.length}</p>}
+      {pedidos && filtrados.length > 0 && (
+        <p className="fac-meta fac-contador">
+          Mostrando {lista.length} de {filtrados.length}
+          {buscar.trim() || filtro === "pendientes" ? ` (de ${pedidos.length} en total)` : ""}
+        </p>
+      )}
       {filtrados.length > lista.length && (
         <button className="admin-add" onClick={() => setCuantos((n) => n + TANDA)}>Ver {Math.min(TANDA, filtrados.length - lista.length)} más</button>
       )}
@@ -216,7 +221,7 @@ function Comprobantes({ lista, onVer }: { lista: Comprobante[] | null; onVer: (c
         type="search"
         className="fac-buscar"
         aria-label="Buscar comprobantes"
-        placeholder="Buscar por cliente, número, fecha (22/12) o total"
+        placeholder="Buscar: cliente, número o fecha"
         value={buscar}
         onChange={(e) => { setBuscar(e.target.value); setCuantos(TANDA); }}
       />
