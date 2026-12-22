@@ -86,4 +86,31 @@ describe("persistencia del pedido", () => {
     const a = await load(storage);
     expect(a.store.getTicketOrder()).toHaveLength(1);
   });
+
+  it("actualiza los precios de un pedido abierto cuando el catálogo cambia", async () => {
+    const storage = memoryStorage();
+    const a = await load(storage);
+    a.store.changeQty("vacuno", vacio, "kilo", 2);
+    a.store.changeQty("vacuno", vacio, "unidad", 1);
+    const nuevo = structuredClone(products);
+    const v = nuevo.vacuno.items.find((i) => i.name === "Vacío")!;
+    v.venta.kilo!.precioPorKg += 1000;
+    v.venta.unidad!.precioPorKg += 500;
+    a.store.repriceCart(nuevo);
+    const esperado = 2 * (vacio.venta.kilo!.precioPorKg + 1000) + (vacio.venta.unidad!.precioPorKg + 500) * vacio.venta.unidad!.pesoAproxKg;
+    expect(a.store.getGrandSubtotal()).toBeCloseTo(esperado);
+  });
+
+  it("al restaurar un pedido guardado usa los precios de hoy, no los de entonces", async () => {
+    const storage = memoryStorage();
+    const a = await load(storage);
+    a.store.changeQty("vacuno", vacio, "kilo", 2);
+    const nuevo = structuredClone(products);
+    nuevo.vacuno.items.find((i) => i.name === "Vacío")!.venta.kilo!.precioPorKg += 1000;
+    // Misma huella (lista vieja) al guardar, pero el catálogo ya cambió cuando se restaura.
+    const saved = JSON.parse(storage.getItem("rosita:pedido:v1")!);
+    const b = await load(memoryStorage(), nuevo);
+    b.store.importState(saved.cart, nuevo);
+    expect(b.store.getGrandSubtotal()).toBe(2 * (vacio.venta.kilo!.precioPorKg + 1000));
+  });
 });

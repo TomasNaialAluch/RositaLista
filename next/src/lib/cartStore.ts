@@ -253,6 +253,37 @@ export const setShippingOtro = (t: string) => {
   emit();
 };
 
+/**
+ * Pone al día los precios del pedido con el catálogo actual. Cada línea guarda el precio con el que
+ * se sumó: sin esto, un pedido abierto (o restaurado del navegador) sigue con importes viejos aunque
+ * el panel admin ya haya cambiado la lista. Si un producto ya no está, la línea queda como estaba.
+ */
+export function repriceCart(products: Products) {
+  let changed = false;
+  ticketOrder.forEach((id) => {
+    Object.values(tickets[id].lines).forEach((line) => {
+      const fresh = products[line.category]?.items.find((i) => i.name === line.product.name);
+      if (!fresh) return;
+      let unitPrice: number | undefined;
+      if (line.unitLabel === "unidad") {
+        unitPrice = getMode(fresh, line.mode)?.unitPrice;
+      } else {
+        // Por kilo, o una pieza repartida entre tickets (queda en kg): se busca de qué precio venía.
+        const was = line.product.venta;
+        if (was?.kilo && was.kilo.precioPorKg === line.unitPrice) unitPrice = fresh.venta?.kilo?.precioPorKg;
+        else if (was?.unidad && was.unidad.precioPorKg === line.unitPrice) unitPrice = fresh.venta?.unidad?.precioPorKg;
+        else unitPrice = getMode(fresh, line.mode)?.precioPorKg;
+      }
+      if (unitPrice !== undefined && unitPrice !== line.unitPrice) {
+        line.unitPrice = unitPrice;
+        changed = true;
+      }
+      line.product = fresh;
+    });
+  });
+  if (changed) emit();
+}
+
 // ---- Guardado / restauración (ver lib/persist.ts) ----
 export const subscribeCart = subscribe;
 
@@ -301,6 +332,7 @@ export function importState(saved: SavedCart, products: Products): boolean {
   ticketIdCounter = Math.max(saved.counter || 0, ticketOrder.length);
   shipping.choice = saved.shipping?.choice ?? null;
   shipping.otro = saved.shipping?.otro ?? "";
+  repriceCart(products);
   emit();
   return true;
 }

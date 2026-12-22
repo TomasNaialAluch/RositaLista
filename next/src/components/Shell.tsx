@@ -6,7 +6,7 @@ import { applyAsadoOrder, reorderForAsado } from "@/lib/asado";
 import { setupAccounts } from "@/lib/account/setup";
 import { watchCatalog, watchConfig } from "@/lib/catalog";
 import { useEstilo } from "@/lib/estilo";
-import { initCart } from "@/lib/cartStore";
+import { initCart, repriceCart } from "@/lib/cartStore";
 import { startPersisting } from "@/lib/persist";
 import { filterCategory } from "@/lib/search";
 import type { Config, Products } from "@/lib/types";
@@ -60,6 +60,8 @@ export function Shell({ config: initialConfig, products: initialProducts }: { co
 
   // Se restaura el pedido guardado recién en el cliente, para no chocar con el HTML estático.
   useEffect(() => startPersisting(products), [products]);
+  // Si el catálogo cambia (el panel admin guardó precios nuevos), el pedido abierto se actualiza.
+  useEffect(() => repriceCart(products), [products]);
   useEffect(() => setupAccounts(), []);
 
   const catKeys = Object.keys(products);
