@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { comprobanteComoPng } from "@/lib/comprobanteImagen";
 import {
   type Comprobante,
@@ -241,6 +241,21 @@ function ComprobanteEditor({
   const q = busca.trim().toLowerCase();
   const sugeridos = q ? cortes.filter((c) => c.item.name.toLowerCase().includes(q)).slice(0, 8) : [];
 
+  // Al agregar un producto, el cursor va solo al campo de kilos (con lo que tenga seleccionado), para escribir sin usar el mouse.
+  const enfocar = useRef<{ id: string; campo: "kg" | "desc" } | null>(null);
+  useEffect(() => {
+    const f = enfocar.current;
+    if (!f) return;
+    enfocar.current = null;
+    const el = document.querySelector<HTMLInputElement>(`[data-${f.campo}="${f.id}"]`);
+    el?.focus();
+    el?.select();
+  }, [lineas]);
+  const agregar = (l: Linea, campo: "kg" | "desc" = "kg") => {
+    enfocar.current = { id: l.id, campo };
+    setLineas((ls) => [...ls, l]);
+  };
+
   const setLinea = (id: string, patch: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   async function emitir() {
@@ -285,12 +300,12 @@ function ComprobanteEditor({
             <div key={l.id} className="fac-linea">
               <label className="fac-desc">
                 Producto
-                <input value={l.descripcion} onChange={(e) => setLinea(l.id, { descripcion: e.target.value })} />
+                <input data-desc={l.id} value={l.descripcion} onChange={(e) => setLinea(l.id, { descripcion: e.target.value })} />
                 {l.pedido && <small>Pidió: {l.pedido}</small>}
               </label>
               <label>
                 Kg reales
-                <input inputMode="decimal" value={l.kg} onChange={(e) => setLinea(l.id, { kg: e.target.value })} placeholder="0,0" />
+                <input data-kg={l.id} inputMode="decimal" value={l.kg} onChange={(e) => setLinea(l.id, { kg: e.target.value })} placeholder="0,0" />
               </label>
               <label>
                 Precio por kg
@@ -315,14 +330,27 @@ function ComprobanteEditor({
         })}
         <label>
           Agregar un corte de la lista de precios
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: vacío, chorizo…" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter agrega el primer resultado (o un producto libre si no hay), sin tocar el mouse.
+              if (e.key !== "Enter" || !q) return;
+              e.preventDefault();
+              const primero = sugeridos[0];
+              const nueva = primero ? lineaDesdeProducto(primero.item, primero.catKey, catalog) : { ...lineaLibre(), descripcion: busca.trim() };
+              if (nueva) agregar(nueva);
+              setBusca("");
+            }}
+            placeholder="Buscar: vacío, chorizo… (Enter agrega el primero)"
+          />
         </label>
         {q && !sugeridos.length && (
           <button
             type="button"
             className="admin-add"
             onClick={() => {
-              setLineas((ls) => [...ls, { ...lineaLibre(), descripcion: busca.trim() }]);
+              agregar({ ...lineaLibre(), descripcion: busca.trim() });
               setBusca("");
             }}
           >
@@ -337,7 +365,7 @@ function ComprobanteEditor({
                   type="button"
                   onClick={() => {
                     const nueva = lineaDesdeProducto(item, catKey, catalog);
-                    if (nueva) setLineas((ls) => [...ls, nueva]);
+                    if (nueva) agregar(nueva);
                     setBusca("");
                   }}
                 >
@@ -347,7 +375,7 @@ function ComprobanteEditor({
             ))}
           </ul>
         )}
-        <button type="button" className="admin-add" onClick={() => setLineas((ls) => [...ls, lineaLibre()])}>+ Agregar línea libre</button>
+        <button type="button" className="admin-add" onClick={() => agregar(lineaLibre(), "desc")}>+ Agregar línea libre</button>
       </fieldset>
 
       <fieldset>
