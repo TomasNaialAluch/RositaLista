@@ -11,6 +11,7 @@ import {
   lineaDesdeProducto,
   lineaLibre,
   lineasDesdePedido,
+  nombreArchivoComprobante,
   parseKg,
   pedidoDesdeTexto,
   totales,
@@ -379,7 +380,7 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
     setGenerando(true);
     try {
       const blob = await comprobanteComoPng(c);
-      const file = new File([blob], `comprobante-rosita-${c.numero}.png`, { type: "image/png" });
+      const file = new File([blob], nombreArchivoComprobante(c), { type: "image/png" });
       if (compartir && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file] });

@@ -269,3 +269,12 @@ export function pedidoDesdeTexto(text: string, products: Products, now: number):
   };
   return { pedido, sinEntender };
 }
+
+/** "Juan Perez 22-12-2026.png": nombre del cliente y fecha del comprobante (hora de Argentina). */
+export function nombreArchivoComprobante(c: Pick<Comprobante, "cliente" | "fecha" | "numero">): string {
+  const dia = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", year: "numeric" })
+    .format(c.fecha)
+    .replace(/\//g, "-");
+  const nombre = c.cliente.nombre.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Comprobante";
+  return `${nombre} ${dia}.png`;
+}
