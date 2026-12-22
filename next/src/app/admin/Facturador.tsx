@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { comprobanteComoPng } from "@/lib/comprobanteImagen";
 import {
   type Comprobante,
   type Linea,
@@ -357,11 +358,41 @@ function ComprobanteEditor({
 
 function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void }) {
   const [error, setError] = useState("");
+  const [generando, setGenerando] = useState(false);
+  /** Arma la imagen vertical; si se pide compartir y el navegador puede, abre el menú de compartir (de ahí a WhatsApp), si no la descarga. */
+  async function imagen(compartir: boolean) {
+    setError("");
+    setGenerando(true);
+    try {
+      const blob = await comprobanteComoPng(c);
+      const file = new File([blob], `comprobante-rosita-${c.numero}.png`, { type: "image/png" });
+      if (compartir && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch {
+      setError("No se pudo armar la imagen. Probá de nuevo.");
+    } finally {
+      setGenerando(false);
+    }
+  }
   return (
     <section className="fac">
       <div className="fac-noprint fac-actions">
         <button onClick={onClose}>Volver</button>
         <button className="admin-save" onClick={() => window.print()}>Imprimir</button>
+        <button onClick={() => imagen(false)} disabled={generando}>{generando ? "Armando…" : "Descargar imagen"}</button>
+        <button onClick={() => imagen(true)} disabled={generando}>Compartir imagen</button>
         {c.estado === "emitido" && (
           <button
             className="admin-danger"
