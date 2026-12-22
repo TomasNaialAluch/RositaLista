@@ -21,6 +21,7 @@ import { cleanCatalog, validateCatalog, validateConfig } from "@/lib/catalogAdmi
 import type { Config, Products } from "@/lib/types";
 import { CatalogEditor } from "./CatalogEditor";
 import { ConfigEditor } from "./ConfigEditor";
+import { Facturador } from "./Facturador";
 
 
 const FILE_CATALOG = productsData.categories as unknown as Products;
@@ -33,7 +34,7 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
-  const [tab, setTab] = useState<"cortes" | "tienda">("cortes");
+  const [tab, setTab] = useState<"cortes" | "tienda" | "facturador">("cortes");
   const [catalog, setCatalog] = useState<Products | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
   // Lo último que se sabe que está en la base: sirve para saber si hay cambios sin guardar.
@@ -199,6 +200,7 @@ export default function AdminPage() {
       <nav className="admin-tabs" role="tablist">
         <button role="tab" aria-selected={tab === "cortes"} onClick={() => setTab("cortes")}>Cortes y precios</button>
         <button role="tab" aria-selected={tab === "tienda"} onClick={() => setTab("tienda")}>Envíos y tienda</button>
+        <button role="tab" aria-selected={tab === "facturador"} onClick={() => setTab("facturador")}>Facturador</button>
       </nav>
 
       {tab === "cortes" ? (
@@ -212,8 +214,11 @@ export default function AdminPage() {
             })
           }
         />
-      ) : (
+      ) : tab === "tienda" ? (
         <ConfigEditor config={config} onChange={setConfig} />
+      ) : (
+        // Los precios de partida son los que se están viendo (guardados o a medio editar).
+        <Facturador catalog={catalog} />
       )}
 
       <details className="admin-tools">
@@ -222,7 +227,7 @@ export default function AdminPage() {
         <button onClick={restaurarDesdeArchivo}>Volver a los precios del archivo</button>
       </details>
 
-      <footer className="admin-savebar">
+      <footer className="admin-savebar" hidden={tab === "facturador"}>
         <div>
           {status.text && <strong className={status.ok ? "admin-status" : "admin-error"}>{status.text}</strong>}
           {status.errors && (

@@ -30,6 +30,28 @@ service cloud.firestore {
     match /facturaContadores/{docId} {
       allow read, write: if isAdmin();
     }
+    match /rositaPedidos/{docId} {
+      // Pedidos recibidos: la tienda crea una copia al tocar "Enviar" (solo con esta forma y estado "nuevo");
+      // leer, corregir y borrar es solo del admin.
+      allow create: if isAdmin() || (request.resource.data.keys().hasOnly(['createdAt', 'cliente', 'envio', 'items', 'total', 'estado', 'origen'])
+        && request.resource.data.estado == 'nuevo'
+        && request.resource.data.origen == 'tienda'
+        && request.resource.data.createdAt is number
+        && request.resource.data.total is number
+        && request.resource.data.cliente is map
+        && request.resource.data.cliente.keys().hasOnly(['nombre', 'direccion', 'timbre'])
+        && request.resource.data.cliente.nombre is string && request.resource.data.cliente.nombre.size() <= 120
+        && request.resource.data.cliente.direccion is string && request.resource.data.cliente.direccion.size() <= 200
+        && request.resource.data.cliente.timbre is string && request.resource.data.cliente.timbre.size() <= 60
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 60);
+      allow read, update, delete: if isAdmin();
+    }
+    match /rositaComprobantes/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /rositaContadores/{docId} {
+      allow read, write: if isAdmin();
+    }
     match /listaUsuarios/{userId} {
       // Cada persona lee y escribe solamente su propio documento.
       allow read: if request.auth != null && request.auth.uid == userId;
