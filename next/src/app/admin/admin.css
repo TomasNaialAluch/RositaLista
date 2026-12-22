@@ -1,4 +1,4 @@
-.admin { padding: 16px 16px 140px; max-width: 760px; margin: 0 auto; font-family: system-ui, sans-serif; color: #222; }
+.admin { --rosita: #a8415c; --rosita-dark: #8c2f4a; --rosita-light: #f6e1e5; --borde: #ecd3d8; padding: 0 16px 140px; max-width: 760px; margin: 0 auto; font-family: system-ui, sans-serif; color: #222; }
 .admin input, .admin button { font: inherit; }
 .admin input:not([type="checkbox"]) { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
 .admin button { padding: 10px 14px; border: 1px solid #bbb; background: #fff; border-radius: 8px; cursor: pointer; }
@@ -7,10 +7,19 @@
 .admin-login form { display: flex; flex-direction: column; gap: 10px; max-width: 320px; }
 .admin-error { color: #c0392b; }
 .admin-status { color: #2d7a3a; }
-.admin-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.admin-tabs { display: flex; gap: 8px; margin: 12px 0 16px; }
-.admin-tabs button { flex: 1; }
-.admin-tabs button[aria-selected="true"] { background: #8c1c1c; color: #fff; border-color: #8c1c1c; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 0 6px; }
+.admin-brand { display: flex; align-items: center; gap: 10px; }
+.admin-brand-name { font-family: "Cormorant Garamond", Georgia, serif; font-size: 28px; font-weight: 700; color: var(--rosita-dark); line-height: 1; }
+.admin-brand small { color: #6d5a5f; font-size: 14px; }
+.admin .admin-out { border-radius: 99px; border-color: var(--borde); color: #6d5a5f; padding: 8px 16px; }
+.admin-tabs { display: flex; gap: 4px; margin: 6px 0 16px; border-bottom: 1px solid var(--borde); overflow-x: auto; position: sticky; top: 0; z-index: 6; background: #fff; }
+.admin-tabs button { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; border: 0 !important; border-bottom: 3px solid transparent !important; border-radius: 12px 12px 0 0 !important; background: none; color: #6d5a5f; font-weight: 600; padding: 11px 16px; white-space: nowrap; }
+.admin-tabs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.admin-tabs button[aria-selected="true"] { background: var(--rosita-light); color: var(--rosita-dark); border-bottom-color: var(--rosita) !important; }
+.admin .fac-tabs { border: 0; position: static; background: none; gap: 8px; margin: 0 0 14px; overflow: visible; }
+.admin .fac-tabs button { border: 1px solid var(--borde) !important; border-radius: 99px !important; background: #fff; padding: 7px 16px; font-weight: 400; }
+.admin .fac-tabs button[aria-selected="true"] { background: var(--rosita); color: #fff; border-color: var(--rosita) !important; }
+@media (max-width: 520px) { .admin-tabs button { padding: 10px 11px; font-size: 14px; } .admin-tabs svg { display: none; } }
 .admin-toolbar { margin-bottom: 12px; }
 .admin-category { margin-bottom: 24px; }
 .admin-category h2 { font-size: 18px; margin: 0 0 8px; }
@@ -83,4 +92,15 @@
   body * { visibility: hidden; }
   .fac-print, .fac-print * { visibility: visible; }
   .fac-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+}
+.fac-wanum { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+.fac-wanum label { flex: 1 1 220px; margin: 0; }
+.admin .fac-wa { background: #1f8f4d; border-color: #1f8f4d; }
+.admin .fac-buscar { margin-bottom: 12px; }
+.fac-contador { text-align: center; }
+/* Lista de comprobantes: en celular el cliente va en su propio renglón, sin partirse. */
+@media (max-width: 639px) {
+  .fac-lista button { display: grid; grid-template-columns: 1fr auto; }
+  .fac-lista button span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; font-weight: 600; overflow-wrap: anywhere; }
+  .fac-lista button span:nth-child(3) { grid-column: 2; grid-row: 1; }
 }

@@ -193,14 +193,28 @@ export default function AdminPage() {
   return (
     <main className="admin">
       <header className="admin-header">
-        <h1>Rosita · Panel</h1>
-        <button onClick={() => signOut(getAuth(sharedApp()))}>Salir</button>
+        <div className="admin-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/rosa.svg" alt="" width={34} height={34} />
+          <span className="admin-brand-name">Rosita</span>
+          <small>Panel</small>
+        </div>
+        <button className="admin-out" onClick={() => signOut(getAuth(sharedApp()))}>Salir</button>
       </header>
 
       <nav className="admin-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "cortes"} onClick={() => setTab("cortes")}>Cortes y precios</button>
-        <button role="tab" aria-selected={tab === "tienda"} onClick={() => setTab("tienda")}>Envíos y tienda</button>
-        <button role="tab" aria-selected={tab === "facturador"} onClick={() => setTab("facturador")}>Facturador</button>
+        <button role="tab" aria-selected={tab === "cortes"} onClick={() => setTab("cortes")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+          <span>Cortes y precios</span>
+        </button>
+        <button role="tab" aria-selected={tab === "tienda"} onClick={() => setTab("tienda")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6" /></svg>
+          <span>Envíos y tienda</span>
+        </button>
+        <button role="tab" aria-selected={tab === "facturador"} onClick={() => setTab("facturador")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /></svg>
+          <span>Facturador</span>
+        </button>
       </nav>
 
       {tab === "cortes" ? (

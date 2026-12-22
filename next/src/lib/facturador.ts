@@ -90,9 +90,10 @@ function pedidoTexto(item: PedidoItem): string {
 export function lineasDesdePedido(pedido: PedidoRecibido, products: Products): Linea[] {
   return pedido.items.map((item) => {
     const product = findProduct(products, item.catKey, item.name);
-    const venta = product ? getMode(product, item.mode) : null;
+    // Si se factura por kilo un corte que la tienda vende por pieza (o al revés), el precio por kg sigue siendo el de la página.
+    const venta = product ? (getMode(product, item.mode) ?? getMode(product, item.mode === "kilo" ? "unidad" : "kilo")) : null;
     const precio = venta?.precioPorKg ?? item.precioPorKg;
-    const peso = venta?.pesoAproxKg ?? item.pesoAproxKg ?? 1;
+    const peso = (item.mode === "unidad" ? venta?.pesoAproxKg : null) ?? item.pesoAproxKg ?? 1;
     const kg = item.mode === "unidad" ? item.qty * peso : item.qty;
     return {
       id: newId(),
@@ -164,6 +165,30 @@ export function armarComprobante(
   };
 }
 
+/** Un renglón que no está en la lista de precios: se conserva tal cual lo escribió el cliente. */
+function itemLibre(linea: string): PedidoItem | null {
+  const cant = linea.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?|k)\b/i);
+  const nombre = linea
+    .replace(cant?.[0] ?? "", " ")
+    .replace(/^\s*\d+(?:[.,]\d+)?\s*/, "")
+    .replace(/\b(de|del)\s*$/i, "")
+    .replace(/^\s*(de|del)\s+/i, "")
+    .replace(/[,;]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!/[a-záéíóúñ]/i.test(nombre)) return null;
+  const qty = cant ? Number(cant[1].replace(",", ".")) : 1;
+  return {
+    catKey: "",
+    name: nombre.charAt(0).toUpperCase() + nombre.slice(1),
+    mode: "kilo",
+    qty: qty > 0 ? qty : 1,
+    preparacion: "Sin manipular",
+    precioPorKg: 0,
+    pesoAproxKg: null,
+  };
+}
+
 /**
  * Convierte el texto que manda el cliente por WhatsApp (el que arma la tienda, o uno escrito a mano) en un
  * pedido. Los cortes se reconocen con el mismo intérprete del chat; lo que no se entiende se devuelve en `sinEntender`.
@@ -182,19 +207,56 @@ export function pedidoDesdeTexto(text: string, products: Products, now: number):
     .filter((l) => !/^\s*(nombre|direcci[oó]n|env[ií]o)\s*[:(]/i.test(l) && !/hola rosita/i.test(l))
     .map((l) => l.replace(/^[\s•\-*]+/, "").replace(/\([^)]*\/\s*kg\)/gi, "").replace(/\s[—-]\s/, ", "))
     .join("\n");
-  const parsed = parseOrder(cuerpo, products);
-  const items: PedidoItem[] = parsed.lines.map((l) => {
-    const mode = getMode(l.item, l.mode)!;
-    return {
-      catKey: l.catKey,
-      name: l.item.name,
-      mode: l.mode,
-      qty: l.qty,
-      preparacion: l.preparacion,
-      precioPorKg: mode.precioPorKg,
-      pesoAproxKg: mode.pesoAproxKg,
-    };
-  });
+  // Línea por línea: lo que está en la lista de precios se reconoce solo; lo que no, entra igual como producto
+  // libre (con el nombre que escribió el cliente y sin precio), para poder facturarlo o cambiarle el nombre.
+  const items: PedidoItem[] = [];
+  const sinEntender: string[] = [];
+  for (const linea of cuerpo.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const parsed = parseOrder(linea, products);
+    if (parsed.lines.length) {
+      for (const l of parsed.lines) {
+        const mode = getMode(l.item, l.mode)!;
+        items.push({
+          catKey: l.catKey,
+          name: l.item.name,
+          mode: l.mode,
+          qty: l.qty,
+          preparacion: l.preparacion,
+          precioPorKg: mode.precioPorKg,
+          pesoAproxKg: mode.pesoAproxKg,
+        });
+      }
+      continue;
+    }
+    // El intérprete de la tienda rechaza lo que no cumple sus reglas de venta (mínimos, solo por pieza): acá se
+    // factura lo que se pesó, así que se usa solo para reconocer el corte y los kilos se toman de lo escrito.
+    const opciones = parsed.questions.flatMap((q) => q.choices.map((c) => c.line));
+    const primero = opciones[0];
+    if (primero && opciones.every((o) => o.item.name === primero.item.name && o.catKey === primero.catKey)) {
+      const kg = linea.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?|k)\b/i);
+      const venta = primero.item.venta;
+      const precio = (venta.kilo ?? venta.unidad)?.precioPorKg ?? 0;
+      items.push(
+        kg
+          ? { catKey: primero.catKey, name: primero.item.name, mode: "kilo", qty: Number(kg[1].replace(",", ".")), preparacion: primero.preparacion, precioPorKg: precio, pesoAproxKg: null }
+          : {
+              catKey: primero.catKey,
+              name: primero.item.name,
+              mode: primero.mode,
+              qty: primero.qty,
+              preparacion: primero.preparacion,
+              precioPorKg: getMode(primero.item, primero.mode)?.precioPorKg ?? precio,
+              pesoAproxKg: getMode(primero.item, primero.mode)?.pesoAproxKg ?? null,
+            },
+      );
+      continue;
+    }
+    const libre = itemLibre(linea);
+    if (libre) {
+      items.push(libre);
+      sinEntender.push(libre.name);
+    }
+  }
   const pedido: PedidoRecibido = {
     id: newId(),
     createdAt: now,
@@ -205,5 +267,40 @@ export function pedidoDesdeTexto(text: string, products: Products, now: number):
     estado: "nuevo",
     origen: "whatsapp",
   };
-  return { pedido, sinEntender: [...parsed.unknown, ...parsed.questions.map((q) => q.text)] };
+  return { pedido, sinEntender };
+}
+
+/** "Juan Perez 22-12-2026.png": nombre del cliente y fecha del comprobante (hora de Argentina). */
+export function nombreArchivoComprobante(c: Pick<Comprobante, "cliente" | "fecha" | "numero">): string {
+  const dia = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", year: "numeric" })
+    .format(c.fecha)
+    .replace(/\//g, "-");
+  const nombre = c.cliente.nombre.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Comprobante";
+  return `${nombre} ${dia}.png`;
+}
+
+export const TANDA = 15;
+
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Filtra por lo que escribió el admin: nombre, número, total o fecha (22/12/2026, 22-12 o solo 22/12). Vacío = todos. */
+export function filtrarComprobantes(lista: Comprobante[], texto: string): Comprobante[] {
+  const q = sinTildes(texto.trim()).replace(/-/g, "/");
+  if (!q) return lista;
+  return lista.filter((c) => {
+    const dia = new Date(c.fecha).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
+    const pegado = sinTildes(`${c.numero} ${c.cliente.nombre} ${c.cliente.documento} ${c.cliente.telefono} ${dia} ${c.total} ${c.estado === "anulado" ? "anulado" : ""}`).replace(/-/g, "/");
+    return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
+  });
+}
+
+/** Lo mismo para los pedidos recibidos (por cliente, dirección o fecha). */
+export function filtrarPedidos(lista: PedidoRecibido[], texto: string): PedidoRecibido[] {
+  const q = sinTildes(texto.trim()).replace(/-/g, "/");
+  if (!q) return lista;
+  return lista.filter((p) => {
+    const dia = new Date(p.createdAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
+    const pegado = sinTildes(`${p.cliente.nombre} ${p.cliente.direccion} ${dia} ${p.items.map((i) => i.name).join(" ")}`).replace(/-/g, "/");
+    return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
+  });
 }

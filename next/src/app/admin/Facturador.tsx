@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { comprobanteComoPng } from "@/lib/comprobanteImagen";
 import {
   type Comprobante,
   type Linea,
   type PedidoRecibido,
+  TANDA,
   armarComprobante,
+  filtrarComprobantes,
+  filtrarPedidos,
   importe,
   lineaDesdeProducto,
   lineaLibre,
   lineasDesdePedido,
+  nombreArchivoComprobante,
   parseKg,
   pedidoDesdeTexto,
   totales,
@@ -21,10 +25,12 @@ import {
   cambiarEstadoPedido,
   emitirComprobante,
   guardarPedido,
+  guardarTelefonoComprobante,
   watchComprobantes,
   watchPedidos,
 } from "@/lib/facturadorDb";
 import { money } from "@/lib/pricing";
+import { enlaceWhatsApp, numeroWhatsApp } from "@/lib/whatsappNumero";
 import type { Products } from "@/lib/types";
 
 type Vista = "pedidos" | "nuevo" | "comprobantes";
@@ -112,7 +118,10 @@ function Pedidos({
   const [filtro, setFiltro] = useState<"pendientes" | "todos">("pendientes");
   const [pegado, setPegado] = useState("");
   const [aviso, setAviso] = useState("");
-  const lista = (pedidos ?? []).filter((p) => filtro === "todos" || p.estado === "nuevo");
+  const [buscar, setBuscar] = useState("");
+  const [cuantos, setCuantos] = useState(TANDA);
+  const filtrados = filtrarPedidos((pedidos ?? []).filter((p) => filtro === "todos" || p.estado === "nuevo"), buscar);
+  const lista = filtrados.slice(0, cuantos);
 
   async function importar() {
     const { pedido, sinEntender } = pedidoDesdeTexto(pegado, catalog, Date.now());
@@ -141,9 +150,17 @@ function Pedidos({
   return (
     <>
       <div className="fac-filtros">
-        <button aria-pressed={filtro === "pendientes"} onClick={() => setFiltro("pendientes")}>Por facturar</button>
-        <button aria-pressed={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</button>
+        <button aria-pressed={filtro === "pendientes"} onClick={() => { setFiltro("pendientes"); setCuantos(TANDA); }}>Por facturar</button>
+        <button aria-pressed={filtro === "todos"} onClick={() => { setFiltro("todos"); setCuantos(TANDA); }}>Todos</button>
       </div>
+      <input
+        type="search"
+        className="fac-buscar"
+        aria-label="Buscar pedidos"
+        placeholder="Buscar: cliente, corte o fecha"
+        value={buscar}
+        onChange={(e) => { setBuscar(e.target.value); setCuantos(TANDA); }}
+      />
       {pedidos === null && <p>Cargando pedidos…</p>}
       {pedidos && !lista.length && <p className="fac-vacio">No hay pedidos {filtro === "pendientes" ? "por facturar" : "todavía"}.</p>}
       {lista.map((p) => (
@@ -172,6 +189,15 @@ function Pedidos({
           </div>
         </article>
       ))}
+      {pedidos && filtrados.length > 0 && (
+        <p className="fac-meta fac-contador">
+          Mostrando {lista.length} de {filtrados.length}
+          {buscar.trim() || filtro === "pendientes" ? ` (de ${pedidos.length} en total)` : ""}
+        </p>
+      )}
+      {filtrados.length > lista.length && (
+        <button className="admin-add" onClick={() => setCuantos((n) => n + TANDA)}>Ver {Math.min(TANDA, filtrados.length - lista.length)} más</button>
+      )}
       <details className="admin-tools">
         <summary>Pegar un pedido de WhatsApp</summary>
         <label>
@@ -186,20 +212,39 @@ function Pedidos({
 }
 
 function Comprobantes({ lista, onVer }: { lista: Comprobante[] | null; onVer: (c: Comprobante) => void }) {
+  const [buscar, setBuscar] = useState("");
+  const [cuantos, setCuantos] = useState(TANDA);
   if (lista === null) return <p>Cargando comprobantes…</p>;
   if (!lista.length) return <p className="fac-vacio">Todavía no hay comprobantes.</p>;
+  const filtrados = filtrarComprobantes(lista, buscar);
+  const visibles = filtrados.slice(0, cuantos);
   return (
-    <ul className="fac-lista">
-      {lista.map((c) => (
-        <li key={c.id}>
-          <button onClick={() => onVer(c)} className={c.estado === "anulado" ? "fac-anulado" : ""}>
-            <span><strong>{c.numero}</strong> · {fecha(c.fecha)}</span>
-            <span>{c.cliente.nombre}</span>
-            <span>{c.estado === "anulado" ? "Anulado" : money(c.total)}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <input
+        type="search"
+        className="fac-buscar"
+        aria-label="Buscar comprobantes"
+        placeholder="Buscar: cliente, número o fecha"
+        value={buscar}
+        onChange={(e) => { setBuscar(e.target.value); setCuantos(TANDA); }}
+      />
+      {!filtrados.length && <p className="fac-vacio">No hay comprobantes que coincidan con “{buscar}”.</p>}
+      <ul className="fac-lista">
+        {visibles.map((c) => (
+          <li key={c.id}>
+            <button onClick={() => onVer(c)} className={c.estado === "anulado" ? "fac-anulado" : ""}>
+              <span><strong>{c.numero}</strong> · {fecha(c.fecha)}</span>
+              <span>{c.cliente.nombre}</span>
+              <span>{c.estado === "anulado" ? "Anulado" : money(c.total)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {filtrados.length > 0 && <p className="fac-meta fac-contador">Mostrando {visibles.length} de {filtrados.length}{buscar.trim() ? ` (de ${lista.length} en total)` : ""}</p>}
+      {filtrados.length > visibles.length && (
+        <button className="admin-add" onClick={() => setCuantos((n) => n + TANDA)}>Ver {Math.min(TANDA, filtrados.length - visibles.length)} más</button>
+      )}
+    </>
   );
 }
 
@@ -238,6 +283,21 @@ function ComprobanteEditor({
   const q = busca.trim().toLowerCase();
   const sugeridos = q ? cortes.filter((c) => c.item.name.toLowerCase().includes(q)).slice(0, 8) : [];
 
+  // Al agregar un producto, el cursor va solo al campo de kilos (con lo que tenga seleccionado), para escribir sin usar el mouse.
+  const enfocar = useRef<{ id: string; campo: "kg" | "desc" } | null>(null);
+  useEffect(() => {
+    const f = enfocar.current;
+    if (!f) return;
+    enfocar.current = null;
+    const el = document.querySelector<HTMLInputElement>(`[data-${f.campo}="${f.id}"]`);
+    el?.focus();
+    el?.select();
+  }, [lineas]);
+  const agregar = (l: Linea, campo: "kg" | "desc" = "kg") => {
+    enfocar.current = { id: l.id, campo };
+    setLineas((ls) => [...ls, l]);
+  };
+
   const setLinea = (id: string, patch: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   async function emitir() {
@@ -268,7 +328,7 @@ function ComprobanteEditor({
         <label>Nombre<input value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} /></label>
         <div className="admin-row">
           <label>CUIT / DNI (opcional)<input inputMode="numeric" value={cliente.documento} onChange={(e) => setCliente({ ...cliente, documento: e.target.value })} /></label>
-          <label>Teléfono (opcional)<input inputMode="tel" value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></label>
+          <label>WhatsApp del cliente (opcional)<input inputMode="tel" placeholder="11 5555-4444" value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></label>
         </div>
         <label>Dirección<input value={cliente.direccion} onChange={(e) => setCliente({ ...cliente, direccion: e.target.value })} /></label>
       </fieldset>
@@ -282,12 +342,12 @@ function ComprobanteEditor({
             <div key={l.id} className="fac-linea">
               <label className="fac-desc">
                 Producto
-                <input value={l.descripcion} onChange={(e) => setLinea(l.id, { descripcion: e.target.value })} />
+                <input data-desc={l.id} value={l.descripcion} onChange={(e) => setLinea(l.id, { descripcion: e.target.value })} />
                 {l.pedido && <small>Pidió: {l.pedido}</small>}
               </label>
               <label>
                 Kg reales
-                <input inputMode="decimal" value={l.kg} onChange={(e) => setLinea(l.id, { kg: e.target.value })} placeholder="0,0" />
+                <input data-kg={l.id} inputMode="decimal" value={l.kg} onChange={(e) => setLinea(l.id, { kg: e.target.value })} placeholder="0,0" />
               </label>
               <label>
                 Precio por kg
@@ -312,8 +372,33 @@ function ComprobanteEditor({
         })}
         <label>
           Agregar un corte de la lista de precios
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar: vacío, chorizo…" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter agrega el primer resultado (o un producto libre si no hay), sin tocar el mouse.
+              if (e.key !== "Enter" || !q) return;
+              e.preventDefault();
+              const primero = sugeridos[0];
+              const nueva = primero ? lineaDesdeProducto(primero.item, primero.catKey, catalog) : { ...lineaLibre(), descripcion: busca.trim() };
+              if (nueva) agregar(nueva);
+              setBusca("");
+            }}
+            placeholder="Buscar: vacío, chorizo… (Enter agrega el primero)"
+          />
         </label>
+        {q && !sugeridos.length && (
+          <button
+            type="button"
+            className="admin-add"
+            onClick={() => {
+              agregar({ ...lineaLibre(), descripcion: busca.trim() });
+              setBusca("");
+            }}
+          >
+            No está en la lista: agregar “{busca.trim()}” como producto libre
+          </button>
+        )}
         {sugeridos.length > 0 && (
           <ul className="fac-sugeridos">
             {sugeridos.map(({ catKey, item, label }) => (
@@ -322,7 +407,7 @@ function ComprobanteEditor({
                   type="button"
                   onClick={() => {
                     const nueva = lineaDesdeProducto(item, catKey, catalog);
-                    if (nueva) setLineas((ls) => [...ls, nueva]);
+                    if (nueva) agregar(nueva);
                     setBusca("");
                   }}
                 >
@@ -332,7 +417,7 @@ function ComprobanteEditor({
             ))}
           </ul>
         )}
-        <button type="button" className="admin-add" onClick={() => setLineas((ls) => [...ls, lineaLibre()])}>+ Agregar línea libre</button>
+        <button type="button" className="admin-add" onClick={() => agregar(lineaLibre(), "desc")}>+ Agregar línea libre</button>
       </fieldset>
 
       <fieldset>
@@ -365,7 +450,7 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
     setGenerando(true);
     try {
       const blob = await comprobanteComoPng(c);
-      const file = new File([blob], `comprobante-rosita-${c.numero}.png`, { type: "image/png" });
+      const file = new File([blob], nombreArchivoComprobante(c), { type: "image/png" });
       if (compartir && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file] });
@@ -386,10 +471,38 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
       setGenerando(false);
     }
   }
+  const wa = numeroWhatsApp(c.cliente.telefono);
+  const [telefono, setTelefono] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  /**
+   * Manda la imagen al WhatsApp del cliente. wa.me abre el chat pero no puede adjuntar la imagen:
+   * en la compu se copia al portapapeles y se abre el chat para pegarla (Ctrl+V); en el celular se abre el menú de compartir.
+   */
+  async function enviarWhatsApp() {
+    if (!wa) return;
+    setError("");
+    setAviso("");
+    const celular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const saludo = `Hola ${c.cliente.nombre.split(" ")[0]}, te paso el comprobante ${c.numero} de Rosita. Total: ${money(c.total)}.`;
+    if (celular) return imagen(true);
+    // El chat se abre ya, dentro del toque, para que el navegador no lo bloquee.
+    window.open(enlaceWhatsApp(wa, saludo), "_blank", "noopener");
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": comprobanteComoPng(c) })]);
+      setAviso("Imagen copiada. En el chat de WhatsApp, pegala con Ctrl+V y enviá.");
+    } catch {
+      setAviso("No pude copiar la imagen: descargala con “Descargar imagen” y adjuntala en el chat.");
+    }
+  }
+
   return (
     <section className="fac">
       <div className="fac-noprint fac-actions">
         <button onClick={onClose}>Volver</button>
+        {wa && c.estado === "emitido" && (
+          <button className="admin-save fac-wa" onClick={enviarWhatsApp} disabled={generando}>Enviar por WhatsApp</button>
+        )}
         <button className="admin-save" onClick={() => window.print()}>Imprimir</button>
         <button onClick={() => imagen(false)} disabled={generando}>{generando ? "Armando…" : "Descargar imagen"}</button>
         <button onClick={() => imagen(true)} disabled={generando}>Compartir imagen</button>
@@ -410,6 +523,27 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
         )}
       </div>
       {error && <p className="admin-error">{error}</p>}
+      {aviso && <p className="fac-noprint fac-meta">{aviso}</p>}
+      {!wa && c.estado === "emitido" && (
+        <div className="fac-noprint fac-wanum">
+          <label>
+            {c.cliente.telefono ? "Ese número no parece de WhatsApp, corregilo" : "WhatsApp del cliente, para enviarle el comprobante"}
+            <input inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="11 5555-4444" />
+          </label>
+          <button
+            disabled={!numeroWhatsApp(telefono)}
+            onClick={async () => {
+              try {
+                await guardarTelefonoComprobante(c.id, telefono);
+              } catch {
+                setError("No se pudo guardar el número.");
+              }
+            }}
+          >
+            Guardar número
+          </button>
+        </div>
+      )}
       <article className="fac-print">
         <h2>Rosita · Carnicería Premium</h2>
         <p className="fac-meta">Comprobante interno N° {c.numero} · {fecha(c.fecha)} {c.estado === "anulado" && <strong className="admin-error">ANULADO</strong>}</p>
