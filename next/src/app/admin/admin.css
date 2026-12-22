@@ -84,3 +84,5 @@
   .fac-print, .fac-print * { visibility: visible; }
   .fac-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
 }
+.admin .fac-buscar { margin-bottom: 12px; }
+.fac-contador { text-align: center; }

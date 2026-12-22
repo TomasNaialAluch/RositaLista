@@ -75,7 +75,7 @@ export function enviarPedidoRecibido(customer: { name: string; address: string; 
 // ---- Lado admin ----
 export function watchPedidos(onData: (p: PedidoRecibido[]) => void, onError?: (e: unknown) => void): () => void {
   if (!hasFirebase()) return () => {};
-  const q = query(collection(getFirestore(sharedApp()), PEDIDOS), orderBy("createdAt", "desc"), limit(200));
+  const q = query(collection(getFirestore(sharedApp()), PEDIDOS), orderBy("createdAt", "desc"), limit(2000));
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as Omit<PedidoRecibido, "id">), id: d.id }))), onError);
 }
 
@@ -89,7 +89,7 @@ export async function cambiarEstadoPedido(id: string, estado: PedidoRecibido["es
 
 export function watchComprobantes(onData: (c: Comprobante[]) => void, onError?: (e: unknown) => void): () => void {
   if (!hasFirebase()) return () => {};
-  const q = query(collection(getFirestore(sharedApp()), COMPROBANTES), orderBy("fecha", "desc"), limit(200));
+  const q = query(collection(getFirestore(sharedApp()), COMPROBANTES), orderBy("fecha", "desc"), limit(2000));
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as Omit<Comprobante, "id">), id: d.id }))), onError);
 }
 

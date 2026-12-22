@@ -207,3 +207,29 @@ export function pedidoDesdeTexto(text: string, products: Products, now: number):
   };
   return { pedido, sinEntender: [...parsed.unknown, ...parsed.questions.map((q) => q.text)] };
 }
+
+export const TANDA = 15;
+
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Filtra por lo que escribió el admin: nombre, número, total o fecha (22/12/2026, 22-12 o solo 22/12). Vacío = todos. */
+export function filtrarComprobantes(lista: Comprobante[], texto: string): Comprobante[] {
+  const q = sinTildes(texto.trim()).replace(/-/g, "/");
+  if (!q) return lista;
+  return lista.filter((c) => {
+    const dia = new Date(c.fecha).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
+    const pegado = sinTildes(`${c.numero} ${c.cliente.nombre} ${c.cliente.documento} ${c.cliente.telefono} ${dia} ${c.total} ${c.estado === "anulado" ? "anulado" : ""}`);
+    return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
+  });
+}
+
+/** Lo mismo para los pedidos recibidos (por cliente, dirección o fecha). */
+export function filtrarPedidos(lista: PedidoRecibido[], texto: string): PedidoRecibido[] {
+  const q = sinTildes(texto.trim()).replace(/-/g, "/");
+  if (!q) return lista;
+  return lista.filter((p) => {
+    const dia = new Date(p.createdAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
+    const pegado = sinTildes(`${p.cliente.nombre} ${p.cliente.direccion} ${dia} ${p.items.map((i) => i.name).join(" ")}`);
+    return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
+  });
+}

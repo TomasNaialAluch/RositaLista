@@ -6,7 +6,10 @@ import {
   type Comprobante,
   type Linea,
   type PedidoRecibido,
+  TANDA,
   armarComprobante,
+  filtrarComprobantes,
+  filtrarPedidos,
   importe,
   lineaDesdeProducto,
   lineaLibre,
@@ -112,7 +115,10 @@ function Pedidos({
   const [filtro, setFiltro] = useState<"pendientes" | "todos">("pendientes");
   const [pegado, setPegado] = useState("");
   const [aviso, setAviso] = useState("");
-  const lista = (pedidos ?? []).filter((p) => filtro === "todos" || p.estado === "nuevo");
+  const [buscar, setBuscar] = useState("");
+  const [cuantos, setCuantos] = useState(TANDA);
+  const filtrados = filtrarPedidos((pedidos ?? []).filter((p) => filtro === "todos" || p.estado === "nuevo"), buscar);
+  const lista = filtrados.slice(0, cuantos);
 
   async function importar() {
     const { pedido, sinEntender } = pedidoDesdeTexto(pegado, catalog, Date.now());
@@ -141,9 +147,17 @@ function Pedidos({
   return (
     <>
       <div className="fac-filtros">
-        <button aria-pressed={filtro === "pendientes"} onClick={() => setFiltro("pendientes")}>Por facturar</button>
-        <button aria-pressed={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</button>
+        <button aria-pressed={filtro === "pendientes"} onClick={() => { setFiltro("pendientes"); setCuantos(TANDA); }}>Por facturar</button>
+        <button aria-pressed={filtro === "todos"} onClick={() => { setFiltro("todos"); setCuantos(TANDA); }}>Todos</button>
       </div>
+      <input
+        type="search"
+        className="fac-buscar"
+        aria-label="Buscar pedidos"
+        placeholder="Buscar por cliente, dirección, corte o fecha"
+        value={buscar}
+        onChange={(e) => { setBuscar(e.target.value); setCuantos(TANDA); }}
+      />
       {pedidos === null && <p>Cargando pedidos…</p>}
       {pedidos && !lista.length && <p className="fac-vacio">No hay pedidos {filtro === "pendientes" ? "por facturar" : "todavía"}.</p>}
       {lista.map((p) => (
@@ -172,6 +186,10 @@ function Pedidos({
           </div>
         </article>
       ))}
+      {pedidos && filtrados.length > 0 && <p className="fac-meta fac-contador">Mostrando {lista.length} de {filtrados.length}</p>}
+      {filtrados.length > lista.length && (
+        <button className="admin-add" onClick={() => setCuantos((n) => n + TANDA)}>Ver {Math.min(TANDA, filtrados.length - lista.length)} más</button>
+      )}
       <details className="admin-tools">
         <summary>Pegar un pedido de WhatsApp</summary>
         <label>
@@ -186,20 +204,39 @@ function Pedidos({
 }
 
 function Comprobantes({ lista, onVer }: { lista: Comprobante[] | null; onVer: (c: Comprobante) => void }) {
+  const [buscar, setBuscar] = useState("");
+  const [cuantos, setCuantos] = useState(TANDA);
   if (lista === null) return <p>Cargando comprobantes…</p>;
   if (!lista.length) return <p className="fac-vacio">Todavía no hay comprobantes.</p>;
+  const filtrados = filtrarComprobantes(lista, buscar);
+  const visibles = filtrados.slice(0, cuantos);
   return (
-    <ul className="fac-lista">
-      {lista.map((c) => (
-        <li key={c.id}>
-          <button onClick={() => onVer(c)} className={c.estado === "anulado" ? "fac-anulado" : ""}>
-            <span><strong>{c.numero}</strong> · {fecha(c.fecha)}</span>
-            <span>{c.cliente.nombre}</span>
-            <span>{c.estado === "anulado" ? "Anulado" : money(c.total)}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <input
+        type="search"
+        className="fac-buscar"
+        aria-label="Buscar comprobantes"
+        placeholder="Buscar por cliente, número, fecha (22/12) o total"
+        value={buscar}
+        onChange={(e) => { setBuscar(e.target.value); setCuantos(TANDA); }}
+      />
+      {!filtrados.length && <p className="fac-vacio">No hay comprobantes que coincidan con “{buscar}”.</p>}
+      <ul className="fac-lista">
+        {visibles.map((c) => (
+          <li key={c.id}>
+            <button onClick={() => onVer(c)} className={c.estado === "anulado" ? "fac-anulado" : ""}>
+              <span><strong>{c.numero}</strong> · {fecha(c.fecha)}</span>
+              <span>{c.cliente.nombre}</span>
+              <span>{c.estado === "anulado" ? "Anulado" : money(c.total)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {filtrados.length > 0 && <p className="fac-meta fac-contador">Mostrando {visibles.length} de {filtrados.length}{buscar.trim() ? ` (de ${lista.length} en total)` : ""}</p>}
+      {filtrados.length > visibles.length && (
+        <button className="admin-add" onClick={() => setCuantos((n) => n + TANDA)}>Ver {Math.min(TANDA, filtrados.length - visibles.length)} más</button>
+      )}
+    </>
   );
 }
 
