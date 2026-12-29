@@ -22,7 +22,7 @@ export interface PedidoItem {
 export interface PedidoRecibido {
   id: string;
   createdAt: number;
-  cliente: { nombre: string; direccion: string; timbre: string };
+  cliente: { nombre: string; direccion: string; timbre: string; telefono?: string };
   envio: { texto: string; costo: number } | null;
   items: PedidoItem[];
   total: number;
@@ -198,6 +198,7 @@ function itemLibre(linea: string): PedidoItem | null {
 export function pedidoDesdeTexto(text: string, products: Products, now: number): { pedido: PedidoRecibido; sinEntender: string[] } {
   const campo = (re: RegExp) => text.match(re)?.[1]?.trim().replace(/^-$/, "") ?? "";
   const direccionCruda = campo(/direcci[oó]n\s*:\s*(.+)/i);
+  const telefono = campo(/whatsapp\s*:\s*(.+)/i);
   const timbre = direccionCruda.match(/\(timbre:\s*([^)]*)\)/i)?.[1]?.trim() ?? "";
   const direccion = direccionCruda.replace(/\(timbre:[^)]*\)/i, "").trim();
   const envio = text.match(/env[ií]o\s*(?:\(([^)]*)\))?\s*:\s*(.+)/i);
@@ -262,7 +263,7 @@ export function pedidoDesdeTexto(text: string, products: Products, now: number):
   const pedido: PedidoRecibido = {
     id: newId(),
     createdAt: now,
-    cliente: { nombre: campo(/nombre\s*:\s*(.+)/i), direccion, timbre },
+    cliente: { nombre: campo(/nombre\s*:\s*(.+)/i), direccion, timbre, ...(telefono ? { telefono } : {}) },
     envio: envio ? { texto: envio[1] ? `Envío (${envio[1]})` : "Envío", costo: envioCosto } : null,
     items,
     total: items.reduce((s, i) => s + (i.mode === "unidad" ? i.qty * (i.pesoAproxKg ?? 1) : i.qty) * i.precioPorKg, 0) + envioCosto,

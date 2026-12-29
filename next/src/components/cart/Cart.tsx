@@ -33,6 +33,7 @@ import { useDialog } from "@/lib/useDialog";
 import { useSwipeToClose } from "@/lib/useSwipeToClose";
 import { enviarPedidoRecibido } from "@/lib/facturadorDb";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { numeroWhatsApp } from "@/lib/whatsappNumero";
 import { BarrioModal } from "./BarrioModal";
 import { SplitModal } from "./SplitModal";
 
@@ -63,13 +64,15 @@ export function Cart() {
   const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
   const [barrioOpen, setBarrioOpen] = useState(false);
   const [split, setSplit] = useState<{ sourceId: string; lineKey: string } | null>(null);
-  const [customer, setCustomer] = useState({ name: "", address: "", bell: "" });
-  const [errors, setErrors] = useState({ name: false, address: false, barrio: false, otro: false });
+  const [customer, setCustomer] = useState({ name: "", address: "", bell: "", telefono: "" });
+  const [errors, setErrors] = useState({ name: false, address: false, telefono: false, barrio: false, otro: false });
+  const [enviado, setEnviado] = useState(false);
 
   const contentRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
+  const telefonoRef = useRef<HTMLInputElement>(null);
   const barrioBtnRef = useRef<HTMLButtonElement>(null);
   const otroRef = useRef<HTMLInputElement>(null);
   useSwipeToClose(contentRef, handleRef, closeCart);
@@ -100,24 +103,27 @@ export function Cart() {
     // No deja abrir WhatsApp si falta nombre/dirección, o si falta elegir barrio cuando corresponde.
     const nameOk = customer.name.trim().length > 0;
     const addressOk = customer.address.trim().length > 0;
+    const telefonoOk = numeroWhatsApp(customer.telefono) !== null;
     let barrioOk = true;
     let otroOk = true;
     if (below) {
       if (!shipping.choice) barrioOk = false;
       else if (shipping.choice === OTRO_BARRIO && !shipping.otro.trim()) otroOk = false;
     }
-    setErrors({ name: !nameOk, address: !addressOk, barrio: !barrioOk, otro: !otroOk });
+    setErrors({ name: !nameOk, address: !addressOk, telefono: !telefonoOk, barrio: !barrioOk, otro: !otroOk });
     if (!nameOk) nameRef.current?.focus();
     else if (!addressOk) addressRef.current?.focus();
-    if (!nameOk || !addressOk || !barrioOk || !otroOk) {
+    else if (!telefonoOk) telefonoRef.current?.focus();
+    if (!nameOk || !addressOk || !telefonoOk || !barrioOk || !otroOk) {
       e.preventDefault();
-      if (nameOk && addressOk) (!barrioOk ? barrioBtnRef : otroRef).current?.focus();
+      if (nameOk && addressOk && telefonoOk) (!barrioOk ? barrioBtnRef : otroRef).current?.focus();
       return;
     }
     // Con cuenta, el pedido queda en el historial para repetirlo.
     updateData((d) => addOrder(d, getAllEntries().map(toSavedItem), getGrandTotal(), Date.now()));
     // Copia para el panel admin (el facturador). Si falla, el cliente igual manda su WhatsApp.
     enviarPedidoRecibido(customer);
+    setEnviado(true);
   }
 
   return (
@@ -334,6 +340,29 @@ export function Cart() {
               />
               <span className="cart-field-error">Falta la dirección</span>
             </label>
+            <label className={"cart-field cart-field--whatsapp" + (errors.telefono ? " cart-field--invalid" : "")}>
+              <span>Tu WhatsApp (obligatorio) *</span>
+              <input
+                ref={telefonoRef}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                className={"cart-input" + (errors.telefono ? " cart-input--error" : "")}
+                placeholder="Ej: 11 5555-4444"
+                value={customer.telefono}
+                onChange={(e) => {
+                  setCustomer((c) => ({ ...c, telefono: e.target.value }));
+                  setErrors((er) => ({ ...er, telefono: false }));
+                  setEnviado(false);
+                }}
+              />
+              <span className="cart-field-error">
+                {customer.telefono.trim() ? "Ese número no parece válido. Escribí código de área y número, ej: 11 5555-4444" : "Falta tu WhatsApp: sin él no podemos coordinar el envío"}
+              </span>
+            </label>
+            <p className="cart-aviso-contacto">
+              📲 <strong>Una persona de Rosita te va a escribir a este WhatsApp</strong> para confirmar el pedido y coordinar el envío. Sin tu número no podemos avisarte.
+            </p>
             <label className="cart-field">
               <span>Timbre (si hace falta)</span>
               <input
@@ -345,6 +374,17 @@ export function Cart() {
               />
             </label>
           </div>
+
+          {enviado && (
+            <div className="cart-enviado" role="status">
+              <strong>✅ Pedido listo. Último paso: en WhatsApp tocá “Enviar”</strong>
+              <p>
+                Una persona de Rosita te va a escribir al <strong>{customer.telefono.trim()}</strong> para coordinar el envío. Dejá el
+                WhatsApp a mano.
+              </p>
+              <p>Si no se abrió WhatsApp, tocá de nuevo el botón verde. El pedido no llega hasta que lo envíes ahí.</p>
+            </div>
+          )}
 
           <a
             href={buildWhatsAppUrl(customer)}
