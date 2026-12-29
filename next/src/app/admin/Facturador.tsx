@@ -307,8 +307,9 @@ function ComprobanteEditor({
     () => Object.entries(catalog).flatMap(([catKey, cat]) => cat.items.map((item) => ({ catKey, item, label: cat.label }))),
     [catalog],
   );
-  const q = busca.trim().toLowerCase();
-  const sugeridos = q ? cortes.filter((c) => c.item.name.toLowerCase().includes(q)).slice(0, 8) : [];
+  const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = sinTildes(busca.trim());
+  const sugeridos = q ? cortes.filter((c) => sinTildes(c.item.name).includes(q)).slice(0, 8) : [];
 
   // Al agregar un producto, el cursor va solo al campo de kilos (con lo que tenga seleccionado), para escribir sin usar el mouse.
   const enfocar = useRef<{ id: string; campo: "kg" | "desc" } | null>(null);
