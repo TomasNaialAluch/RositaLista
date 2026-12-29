@@ -172,6 +172,7 @@ function Pedidos({
           <p className="fac-meta">
             {fechaHora(p.createdAt)} · {p.origen === "whatsapp" ? "pegado de WhatsApp" : "desde la tienda"}
             {p.cliente.direccion ? ` · ${p.cliente.direccion}` : ""}
+            {p.cliente.telefono ? ` · WhatsApp ${p.cliente.telefono}` : ""}
           </p>
           <ul>
             {p.items.map((i, n) => (
@@ -263,7 +264,7 @@ function ComprobanteEditor({
     nombre: pedido?.cliente.nombre ?? "",
     documento: "",
     direccion: pedido ? `${pedido.cliente.direccion}${pedido.cliente.timbre ? ` (Timbre: ${pedido.cliente.timbre})` : ""}` : "",
-    telefono: "",
+    telefono: pedido?.cliente.telefono ?? "",
   });
   const [lineas, setLineas] = useState<Linea[]>(() => (pedido ? lineasDesdePedido(pedido, catalog) : []));
   const [envioTexto, setEnvioTexto] = useState(pedido?.envio?.texto ?? "");

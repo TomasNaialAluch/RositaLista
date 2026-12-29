@@ -641,3 +641,31 @@
 .cart-btn-whatsapp:hover {
   background: var(--whatsapp-dark);
 }
+
+.cart-aviso-contacto {
+  margin: -2px 0 0;
+  padding: 10px 12px;
+  background: #fff4f7;
+  border: 1.5px solid var(--rosita-pink);
+  border-radius: 10px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.cart-enviado {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: #eaf8ee;
+  border: 1.5px solid var(--whatsapp);
+  border-radius: 12px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.cart-enviado p {
+  margin: 6px 0 0;
+}

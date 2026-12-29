@@ -35,7 +35,7 @@ let lastSent = { sig: "", at: 0 };
  * Guarda el pedido para que el admin lo vea. Es de "mejor esfuerzo": si falla, el cliente igual manda su
  * WhatsApp. Tocar "Enviar" dos veces seguidas con lo mismo no lo duplica.
  */
-export function enviarPedidoRecibido(customer: { name: string; address: string; bell: string }, now = Date.now()): void {
+export function enviarPedidoRecibido(customer: { name: string; address: string; bell: string; telefono?: string }, now = Date.now()): void {
   if (!hasFirebase()) return;
   const items: PedidoItem[] = getAllEntries()
     .slice(0, MAX_PEDIDO_ITEMS)
@@ -57,7 +57,12 @@ export function enviarPedidoRecibido(customer: { name: string; address: string; 
     : null;
   const pedido: Omit<PedidoRecibido, "id"> = {
     createdAt: now,
-    cliente: { nombre: customer.name.trim(), direccion: customer.address.trim(), timbre: customer.bell.trim() },
+    cliente: {
+      nombre: customer.name.trim(),
+      direccion: customer.address.trim(),
+      timbre: customer.bell.trim(),
+      ...(customer.telefono?.trim() ? { telefono: customer.telefono.trim() } : {}),
+    },
     envio,
     items,
     total: getGrandTotal(),

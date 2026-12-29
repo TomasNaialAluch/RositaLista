@@ -20,6 +20,8 @@ export interface Customer {
   name: string;
   address: string;
   bell: string;
+  /** Número del cliente, para que Rosita lo contacte y coordine el envío. */
+  telefono?: string;
 }
 
 /** Línea de envío del mensaje, o null si no corresponde / todavía no se eligió barrio. */
@@ -53,6 +55,8 @@ export function buildWhatsAppMessage(customer: Customer): string {
   const parts = ["¡Hola Rosita! 👋 Quiero hacer este pedido:", "", sections.join("\n\n")];
   if (shippingLine) parts.push("", shippingLine);
   parts.push("", `Nombre: ${name || "-"}`, `Dirección: ${address || "-"}${bell ? ` (Timbre: ${bell})` : ""}`);
+  const telefono = customer.telefono?.trim();
+  if (telefono) parts.push(`WhatsApp: ${telefono}`);
   return parts.join("\n");
 }
 
