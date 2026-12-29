@@ -8,6 +8,8 @@ import {
   type PedidoRecibido,
   TANDA,
   armarComprobante,
+  comprobanteEditado,
+  lineasDesdeComprobante,
   filtrarComprobantes,
   filtrarPedidos,
   importe,
@@ -24,6 +26,7 @@ import {
   anularComprobante,
   cambiarEstadoPedido,
   emitirComprobante,
+  guardarEdicionComprobante,
   guardarPedido,
   guardarTelefonoComprobante,
   watchComprobantes,
@@ -47,6 +50,7 @@ export function Facturador({ catalog }: { catalog: Products }) {
   const [error, setError] = useState("");
   const [editando, setEditando] = useState<{ pedido: PedidoRecibido | null } | null>(null);
   const [viendo, setViendo] = useState<Comprobante | null>(null);
+  const [corrigiendo, setCorrigiendo] = useState<Comprobante | null>(null);
 
   useEffect(() => {
     const fail = () => setError("No se pudieron leer los datos. Revisá la conexión y que las reglas de Firestore estén publicadas.");
@@ -61,7 +65,21 @@ export function Facturador({ catalog }: { catalog: Products }) {
   // El comprobante que se está mirando se mantiene al día (por ejemplo, cuando se anula).
   const viendoVivo = viendo ? (comprobantes?.find((c) => c.id === viendo.id) ?? viendo) : null;
 
-  if (viendoVivo) return <ComprobanteVista c={viendoVivo} onClose={() => setViendo(null)} />;
+  if (corrigiendo)
+    return (
+      <ComprobanteEditor
+        key={`editar-${corrigiendo.id}`}
+        pedido={null}
+        comprobante={corrigiendo}
+        catalog={catalog}
+        onCancel={() => setCorrigiendo(null)}
+        onEmitido={(c) => {
+          setCorrigiendo(null);
+          setViendo(c);
+        }}
+      />
+    );
+  if (viendoVivo) return <ComprobanteVista c={viendoVivo} onClose={() => setViendo(null)} onEditar={() => setCorrigiendo(viendoVivo)} />;
   if (editando)
     return (
       <ComprobanteEditor
@@ -250,25 +268,34 @@ function Comprobantes({ lista, onVer }: { lista: Comprobante[] | null; onVer: (c
 
 function ComprobanteEditor({
   pedido,
+  comprobante,
   catalog,
   onCancel,
   onEmitido,
 }: {
   pedido: PedidoRecibido | null;
+  /** Si viene, se corrige este comprobante ya emitido en vez de crear uno nuevo. */
+  comprobante?: Comprobante;
   catalog: Products;
   onCancel: () => void;
   onEmitido: (c: Comprobante) => void;
 }) {
-  const [cliente, setCliente] = useState({
-    nombre: pedido?.cliente.nombre ?? "",
-    documento: "",
-    direccion: pedido ? `${pedido.cliente.direccion}${pedido.cliente.timbre ? ` (Timbre: ${pedido.cliente.timbre})` : ""}` : "",
-    telefono: "",
-  });
-  const [lineas, setLineas] = useState<Linea[]>(() => (pedido ? lineasDesdePedido(pedido, catalog) : []));
-  const [envioTexto, setEnvioTexto] = useState(pedido?.envio?.texto ?? "");
-  const [envioCosto, setEnvioCosto] = useState(String(pedido?.envio?.costo ?? 0));
-  const [nota, setNota] = useState("");
+  const [cliente, setCliente] = useState(
+    comprobante
+      ? { ...comprobante.cliente }
+      : {
+          nombre: pedido?.cliente.nombre ?? "",
+          documento: "",
+          direccion: pedido ? `${pedido.cliente.direccion}${pedido.cliente.timbre ? ` (Timbre: ${pedido.cliente.timbre})` : ""}` : "",
+          telefono: "",
+        },
+  );
+  const [lineas, setLineas] = useState<Linea[]>(() =>
+    comprobante ? lineasDesdeComprobante(comprobante, catalog) : pedido ? lineasDesdePedido(pedido, catalog) : [],
+  );
+  const [envioTexto, setEnvioTexto] = useState(comprobante ? (comprobante.envio?.texto ?? "") : (pedido?.envio?.texto ?? ""));
+  const [envioCosto, setEnvioCosto] = useState(String(comprobante ? (comprobante.envio?.costo ?? 0) : (pedido?.envio?.costo ?? 0)));
+  const [nota, setNota] = useState(comprobante?.nota ?? "");
   const [busca, setBusca] = useState("");
   const [errores, setErrores] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
@@ -280,8 +307,9 @@ function ComprobanteEditor({
     () => Object.entries(catalog).flatMap(([catKey, cat]) => cat.items.map((item) => ({ catKey, item, label: cat.label }))),
     [catalog],
   );
-  const q = busca.trim().toLowerCase();
-  const sugeridos = q ? cortes.filter((c) => c.item.name.toLowerCase().includes(q)).slice(0, 8) : [];
+  const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = sinTildes(busca.trim());
+  const sugeridos = q ? cortes.filter((c) => sinTildes(c.item.name).includes(q)).slice(0, 8) : [];
 
   // Al agregar un producto, el cursor va solo al campo de kilos (con lo que tenga seleccionado), para escribir sin usar el mouse.
   const enfocar = useRef<{ id: string; campo: "kg" | "desc" } | null>(null);
@@ -307,6 +335,12 @@ function ComprobanteEditor({
     setGuardando(true);
     try {
       const envio = envioTexto.trim() || costoEnvio ? { texto: envioTexto.trim() || "Envío", costo: costoEnvio } : null;
+      if (comprobante) {
+        const c = comprobanteEditado(comprobante, cliente, lineas, envio, nota, Date.now());
+        await guardarEdicionComprobante(c);
+        onEmitido(c);
+        return;
+      }
       const c = await emitirComprobante((base) => armarComprobante({ ...base, pedidoId: pedido?.id }, cliente, lineas, envio, nota), pedido?.id);
       onEmitido(c);
     } catch {
@@ -319,7 +353,7 @@ function ComprobanteEditor({
   return (
     <section className="fac fac-editor">
       <header className="admin-header">
-        <h2>{pedido ? "Cargar kilos y facturar" : "Comprobante nuevo"}</h2>
+        <h2>{comprobante ? `Corregir comprobante ${comprobante.numero}` : pedido ? "Cargar kilos y facturar" : "Comprobante nuevo"}</h2>
         <button onClick={onCancel}>Volver</button>
       </header>
 
@@ -434,14 +468,14 @@ function ComprobanteEditor({
         <ul className="admin-error">{errores.map((e) => <li key={e}>{e}</li>)}</ul>
       )}
       <div className="fac-actions">
-        <button className="admin-save" onClick={emitir} disabled={guardando}>{guardando ? "Guardando…" : "Generar comprobante"}</button>
+        <button className="admin-save" onClick={emitir} disabled={guardando}>{guardando ? "Guardando…" : comprobante ? "Guardar correcciones" : "Generar comprobante"}</button>
         <button onClick={onCancel}>Cancelar</button>
       </div>
     </section>
   );
 }
 
-function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void }) {
+function ComprobanteVista({ c, onClose, onEditar }: { c: Comprobante; onClose: () => void; onEditar: () => void }) {
   const [error, setError] = useState("");
   const [generando, setGenerando] = useState(false);
   /** Arma la imagen vertical; si se pide compartir y el navegador puede, abre el menú de compartir (de ahí a WhatsApp), si no la descarga. */
@@ -506,6 +540,7 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
         <button className="admin-save" onClick={() => window.print()}>Imprimir</button>
         <button onClick={() => imagen(false)} disabled={generando}>{generando ? "Armando…" : "Descargar imagen"}</button>
         <button onClick={() => imagen(true)} disabled={generando}>Compartir imagen</button>
+        {c.estado === "emitido" && <button onClick={onEditar}>Editar</button>}
         {c.estado === "emitido" && (
           <button
             className="admin-danger"
@@ -546,7 +581,7 @@ function ComprobanteVista({ c, onClose }: { c: Comprobante; onClose: () => void 
       )}
       <article className="fac-print">
         <h2>Rosita · Carnicería Premium</h2>
-        <p className="fac-meta">Comprobante interno N° {c.numero} · {fecha(c.fecha)} {c.estado === "anulado" && <strong className="admin-error">ANULADO</strong>}</p>
+        <p className="fac-meta">Comprobante interno N° {c.numero} · {fecha(c.fecha)} {c.estado === "anulado" && <strong className="admin-error">ANULADO</strong>}{c.editadoEn && <span className="fac-noprint"> · corregido el {fecha(c.editadoEn)}</span>}</p>
         <p>
           <strong>{c.cliente.nombre}</strong>
           {c.cliente.documento && <> · {c.cliente.documento}</>}
