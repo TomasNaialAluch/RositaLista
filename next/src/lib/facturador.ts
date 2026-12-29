@@ -55,6 +55,8 @@ export interface Comprobante {
   nota: string;
   estado: "emitido" | "anulado";
   pedidoId?: string;
+  /** Cuándo se corrigió por última vez (si se editó después de emitirlo). */
+  editadoEn?: number;
 }
 
 let seq = 0;
@@ -304,4 +306,34 @@ export function filtrarPedidos(lista: PedidoRecibido[], texto: string): PedidoRe
     const pegado = sinTildes(`${p.cliente.nombre} ${p.cliente.direccion} ${dia} ${p.items.map((i) => i.name).join(" ")}`).replace(/-/g, "/");
     return q.split(/\s+/).every((palabra) => pegado.includes(palabra));
   });
+}
+
+/** Las líneas de un comprobante ya emitido, para volver a editarlas. El precio de la página se busca por nombre. */
+export function lineasDesdeComprobante(c: Comprobante, products: Products): Linea[] {
+  const porNombre = new Map<string, Product>();
+  for (const cat of Object.values(products)) for (const i of cat.items) porNombre.set(i.name.toLowerCase(), i);
+  return c.lineas.map((l) => {
+    const item = porNombre.get(l.descripcion.trim().toLowerCase());
+    const modo = item ? (getMode(item, "kilo") ?? getMode(item, "unidad")) : null;
+    return {
+      id: newId(),
+      descripcion: l.descripcion,
+      kg: String(l.kg).replace(".", ","),
+      precioPorKg: l.precioPorKg,
+      precioPagina: modo ? modo.precioPorKg : null,
+    };
+  });
+}
+
+/** El comprobante corregido: mismo número, misma fecha y mismo pedido; cambia lo demás y queda marcada la edición. */
+export function comprobanteEditado(
+  original: Comprobante,
+  cliente: Comprobante["cliente"],
+  lineas: Linea[],
+  envio: Comprobante["envio"],
+  nota: string,
+  ahora: number,
+): Comprobante {
+  const nuevo = armarComprobante({ id: original.id, numero: original.numero, fecha: original.fecha, pedidoId: original.pedidoId }, cliente, lineas, envio, nota);
+  return { ...nuevo, estado: original.estado, editadoEn: ahora };
 }

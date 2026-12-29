@@ -129,3 +129,9 @@ export async function anularComprobante(c: Comprobante): Promise<void> {
 export async function guardarTelefonoComprobante(id: string, telefono: string): Promise<void> {
   await updateDoc(doc(getFirestore(sharedApp()), COMPROBANTES, id), { "cliente.telefono": telefono.trim() });
 }
+
+/** Guarda las correcciones de un comprobante emitido (cliente, líneas, envío, nota y total). El número y la fecha no cambian. */
+export async function guardarEdicionComprobante(c: Comprobante): Promise<void> {
+  const { cliente, lineas, envio, total, nota, editadoEn } = c;
+  await updateDoc(doc(getFirestore(sharedApp()), COMPROBANTES, c.id), clean({ cliente, lineas, envio, total, nota, editadoEn }));
+}
