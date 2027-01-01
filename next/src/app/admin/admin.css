@@ -87,6 +87,8 @@
 .fac-print table { width: 100%; border-collapse: collapse; }
 .fac-print th, .fac-print td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eee; }
 .fac-print tfoot td { font-weight: 700; border-top: 2px solid #222; }
+/* El número del total, con la misma letra que en la imagen del comprobante. */
+.fac-print tfoot td:last-child { font-family: Montserrat, Inter, sans-serif; font-size: 1.25em; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 @media (min-width: 640px) { .fac-linea { grid-template-columns: 2fr 1fr 1fr auto; align-items: start; } .fac-linea .fac-desc { grid-column: auto; } .fac-importe { grid-column: auto; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 18px; } }
 @media print {
   body * { visibility: hidden; }

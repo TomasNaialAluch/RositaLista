@@ -13,6 +13,8 @@ const TEXTO = "#2b2224";
 const APAGADO = "#7a6a6d";
 const LINEA = "#e9c9d1";
 const SERIF = "'Playfair Display', serif";
+/** Letra del número del total: la misma que en los comprobantes de La Trinidad. Se carga en app/layout.tsx. */
+const NUMERO_TOTAL = "Montserrat, Inter, sans-serif";
 const SANS = "Inter, system-ui, sans-serif";
 
 const MARGEN = 80;
@@ -169,7 +171,8 @@ function dibujarTarjeta(ctx: Ctx, c: Comprobante, rosaBlanca: HTMLImageElement) 
   textoAjustado(ctx, c.cliente.nombre, tx, y + 160, ancho, 600, 54, 38, SERIF);
   ctx.save();
   sombra(ctx, "rgba(90, 20, 40, 0.35)", 14, 6);
-  textoAjustado(ctx, money(c.total), tx, y + 345, ancho, 700, 170, 90, SERIF);
+  ctx.letterSpacing = "-3px"; // los navegadores viejos lo ignoran
+  textoAjustado(ctx, money(c.total), tx, y + 345, ancho, 700, 170, 90, NUMERO_TOTAL);
   ctx.restore();
   ctx.fillStyle = ROSA_CLARO;
   textoAjustado(ctx, c.cliente.direccion, tx, y + 410, ancho, 400, 30, 24, SANS);
@@ -180,7 +183,7 @@ export async function comprobanteComoPng(c: Comprobante): Promise<Blob> {
   const [rosa, rosaBlanca] = await Promise.all([
     cargarRosa(ROSA),
     cargarRosa("#ffffff"),
-    ...["600 54px 'Playfair Display'", "700 170px 'Playfair Display'", "400 30px Inter", "600 44px Inter"].map((f) => document.fonts.load(f)),
+    ...["600 54px 'Playfair Display'", "700 70px 'Playfair Display'", "700 170px Montserrat", "400 30px Inter", "600 44px Inter"].map((f) => document.fonts.load(f)),
   ] as [Promise<HTMLImageElement>, Promise<HTMLImageElement>]);
 
   const cv = document.createElement("canvas");
